@@ -1,4 +1,4 @@
-// Tests of the transcript ordering, merging and row identity (pure logic). Written, not run.
+// Tests of the transcript ordering, appending, paging and row identity (pure logic). Written, not run.
 import XCTest
 @testable import App
 
@@ -18,16 +18,48 @@ final class TranscriptStoreTests: XCTestCase {
         XCTAssertEqual(TranscriptStore.ordered(input), input)
     }
 
-    func testMergeSkipsEntriesAlreadyHeldAsAMultiset() {
-        let current = [e("ok", 1), e("ok", 2)]
-        let delta = [e("ok", 2), e("ok", 2), e("new", 3)]
-        XCTAssertEqual(TranscriptStore.merge(current, delta).map(\.timeMs), [1, 2, 2, 3])
+    func testAppendAddsNewEntriesAtTheEnd() {
+        var store = TranscriptStore()
+        store.replace(with: [e("a", 1)], more: true)
+        store.append([e("b", 2), e("c", 3)], more: true)
+        store.append([e("d", 4)], more: true)
+        XCTAssertEqual(store.entries.map(\.text), ["a", "b", "c", "d"])
+        XCTAssertTrue(store.more)
     }
 
-    func testMergePrependsOlderPage() {
-        let current = [e("new", 10), e("newer", 11)]
-        let page = [e("old", 1), e("older", 0)]
-        XCTAssertEqual(TranscriptStore.merge(current, page).map(\.text), ["older", "old", "new", "newer"])
+    func testAppendSkipsEntriesTheSnapshotAlreadyHolds() {
+        var store = TranscriptStore()
+        store.replace(with: [e("a", 1), e("b", 2)], more: false)
+        store.append([e("b", 2), e("c", 3)], more: false)
+        XCTAssertEqual(store.entries.map(\.text), ["a", "b", "c"])
+    }
+
+    func testAppendKeepsARepeatedLineThatIsNew() {
+        var store = TranscriptStore()
+        store.replace(with: [e("ok", 1)], more: false)
+        store.append([e("again", 2)], more: false)
+        store.append([e("again", 2)], more: false)
+        XCTAssertEqual(store.entries.map(\.text), ["ok", "again"],
+                       "an event that equals the end of the store is taken as already held")
+        store.append([e("ok", 3)], more: false)
+        XCTAssertEqual(store.entries.map(\.text), ["ok", "again", "ok"])
+    }
+
+    func testPrependPutsTheOlderPageInFront() {
+        var store = TranscriptStore()
+        store.replace(with: [e("new", 10), e("newer", 11)], more: true)
+        store.prepend([e("older", 0), e("old", 1)], more: false)
+        XCTAssertEqual(store.entries.map(\.text), ["older", "old", "new", "newer"])
+        XCTAssertFalse(store.more)
+    }
+
+    func testIsOlder() {
+        var store = TranscriptStore()
+        XCTAssertTrue(TranscriptStore.isOlder([e("x", 5)], than: store))
+        store.replace(with: [e("a", 5)], more: true)
+        XCTAssertTrue(TranscriptStore.isOlder([e("x", 1), e("y", 5)], than: store))
+        XCTAssertFalse(TranscriptStore.isOlder([e("x", 6)], than: store))
+        XCTAssertTrue(TranscriptStore.isOlder([], than: store))
     }
 
     func testRowIdsStableAcrossPrependAndAppend() {
@@ -35,28 +67,30 @@ final class TranscriptStoreTests: XCTestCase {
         store.replace(with: [e("a", 5), e("same", 6), e("same", 6)], more: true)
         let before = Dictionary(uniqueKeysWithValues: store.rows.map { ($0.id, $0.entry) })
         XCTAssertEqual(before.count, 3, "identical entries still get distinct ids")
-        store.apply(snapshot: [], delta: [e("old", 1), e("tail", 9)], more: false)
-        XCTAssertEqual(store.entries.map(\.text), ["old", "a", "same", "same", "tail"])
+        store.prepend([e("old", 1), e("same", 6)], more: false)
+        store.append([e("tail", 9)], more: false)
+        XCTAssertEqual(store.entries.map(\.text), ["old", "same", "a", "same", "same", "tail"])
         for (id, entry) in before {
             XCTAssertEqual(store.rows.first { $0.id == id }?.entry, entry)
         }
+        XCTAssertEqual(Set(store.rows.map(\.id)).count, store.rows.count)
         XCTAssertFalse(store.more)
     }
 
     func testEmptyEventKeepsRowsAndUpdatesMore() {
         var store = TranscriptStore()
         store.replace(with: [e("a", 1)], more: false)
-        store.apply(snapshot: [], delta: [], more: true)
+        store.append([], more: true)
         XCTAssertEqual(store.entries.map(\.text), ["a"])
         XCTAssertTrue(store.more)
     }
 
-    func testLargeTranscriptMergesInOrder() {
+    func testLargeTranscriptPagesInOrder() {
         let count = 20_000
         let older = (0..<count).map { e("line \($0)", UInt64($0)) }
         var store = TranscriptStore()
         store.replace(with: Array(older[(count / 2)...]), more: true)
-        store.apply(snapshot: [], delta: Array(older[..<(count / 2)]), more: false)
+        store.prepend(Array(older[..<(count / 2)]), more: false)
         XCTAssertEqual(store.rows.count, count)
         XCTAssertEqual(store.entries.first?.text, "line 0")
         XCTAssertEqual(store.entries.last?.text, "line \(count - 1)")

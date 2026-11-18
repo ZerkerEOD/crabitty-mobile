@@ -171,12 +171,15 @@ final class TerminalInputView: UIView {
         send(code, Modifiers(shift: false, ctrl: false, alt: false, meta: false), hardware: false, isRepeat: isRepeat)
     }
 
+    /// Ends a composition keeping its text. Order of the contract (11.2, `compose`): first
+    /// commit the text through `text()`, then end the composition with an empty `compose`;
+    /// ending first drops the text.
     private func commitMarkedText() {
         inputDelegate?.textWillChange(self)
         let text = marked.unmark()
         inputDelegate?.textDidChange(self)
-        model?.compose("", cursor: 0)
         model?.sendText(text)
+        model?.compose("", cursor: 0)
     }
 
     // MARK: - Hardware keyboards (14.2)
@@ -356,7 +359,9 @@ final class TerminalInputView: UIView {
                 end: endHandle.isHidden ? nil : endHandle.knobCenter
             )
             if let handle = draggingHandle, let points = selectionPoints {
-                let anchor = handle == .start ? points.start : points.end
+                let anchor = TerminalGestureState.dragAnchor(
+                    handle, start: points.start, end: points.end, lineHeight: model?.cursorRect?.height
+                )
                 grabOffset = CGVector(dx: anchor.x - start.x, dy: anchor.y - start.y)
                 editMenu.dismissMenu()
             }
@@ -450,6 +455,8 @@ final class TerminalInputView: UIView {
     /// double tap; the core reports the selection asynchronously).
     private var pendingMenu = false
 
+    /// `start` is the left edge and top of the first selected cell, `end` the right edge and
+    /// bottom of the last (11.2): the start handle hangs above its point, the end handle below.
     func showSelection(_ selection: SelectionInfo?) {
         guard let selection else {
             selectionPoints = nil
@@ -510,12 +517,13 @@ extension TerminalInputView: UITextInput {
 
     func insertText(_ text: String) {
         guard !readOnly else { return }
-        if marked.isComposing {
-            // The input method committed a candidate: it replaces the marked text.
+        // The input method may commit a candidate: it replaces the marked text. The committed
+        // text goes out first, then the composition ends (the order of `compose`, 11.2).
+        let wasComposing = marked.isComposing
+        if wasComposing {
             inputDelegate?.textWillChange(self)
             _ = marked.unmark()
             inputDelegate?.textDidChange(self)
-            model?.compose("", cursor: 0)
         }
         for action in TerminalKeyMapping.softActions(text: text, sticky: sticky.current) {
             switch action {
@@ -525,6 +533,7 @@ extension TerminalInputView: UITextInput {
                 model?.sendText(t)
             }
         }
+        if wasComposing { model?.compose("", cursor: 0) }
         consumeSticky()
     }
 
@@ -560,11 +569,13 @@ extension TerminalInputView: UITextInput {
         model?.compose(marked.text, cursor: marked.cursorInScalars)
     }
 
+    /// The input method ends the composition keeping the marked text: commit it through
+    /// `text()` first, then end the composition with an empty `compose` (11.2).
     func unmarkText() {
         guard marked.isComposing else { return }
         let text = marked.unmark()
-        model?.compose("", cursor: 0)
         model?.sendText(text)
+        model?.compose("", cursor: 0)
     }
 
     // The document: the marked text only (TerminalTextModel.swift).

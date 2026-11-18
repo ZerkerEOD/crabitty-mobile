@@ -21,7 +21,7 @@ struct TerminalPendingPrompt: Identifiable, Equatable {
     let prompt: PromptInfo
 }
 
-/// An OSC 52 clipboard write waiting for the user (policy Ask).
+/// An OSC 52 clipboard write waiting for the user (policy Ask: `request.allowed` is false).
 struct TerminalPendingClipboard: Identifiable, Equatable {
     let id = UUID()
     let request: ClipboardRequest
@@ -63,12 +63,9 @@ final class TerminalViewModel: ObservableObject {
             view?.terminalInput.applyKeyboardType(full: fullKeyboard)
         }
     }
-    @Published var readNewOutput: Bool {
-        didSet {
-            Self.defaults(set: readNewOutput, for: Self.readOutputKey)
-            updateAnnouncer()
-        }
-    }
+    /// "Read new output" (14.4): the core's setting `Settings.readNewOutput`, shared with the
+    /// Settings screen; change it with `setReadNewOutput(_:)`.
+    @Published private(set) var readNewOutput: Bool
 
     /// The attached session, once `attach` returned.
     private(set) var session: TerminalSession?
@@ -94,17 +91,17 @@ final class TerminalViewModel: ObservableObject {
     private var lastViewPane: UInt64?
 
     static let fullKeyboardKey = "terminal.fullKeyboard.v1"
-    static let readOutputKey = "terminal.readNewOutput.v1"
 
     init(core: MobileCore, host: String, target: AttachTarget) {
         self.core = core
         self.host = host
         self.target = target
-        self.settings = core.settings()
+        let settings = core.settings()
+        self.settings = settings
         let role = core.host(id: host)?.role
         self.readOnly = role == .readOnly
         self.fullKeyboard = Self.defaultsBool(Self.fullKeyboardKey)
-        self.readNewOutput = Self.defaultsBool(Self.readOutputKey)
+        self.readNewOutput = settings.readNewOutput
         observeLifecycle()
     }
 
@@ -304,14 +301,13 @@ final class TerminalViewModel: ObservableObject {
         view?.terminalInput.showSelection(new)
     }
 
+    /// OSC 52 (5.5): the core fires this under the policies Allow and Ask, never under Never.
+    /// Allow (`allowed`): write at once, ask nothing, answer nothing. Ask: one question; the
+    /// core drops a second write while one is open.
     func handleClipboard(_ request: ClipboardRequest) {
-        switch settings.osc52 {
-        case .allow:
+        if request.allowed {
             Self.putOnClipboard(request.text, clearAfter: settings.clipboardClear)
-            session?.allowClipboard(allow: true)
-        case .never:
-            session?.allowClipboard(allow: false)
-        case .ask:
+        } else {
             pendingClipboard = TerminalPendingClipboard(request: request)
         }
     }
@@ -534,6 +530,21 @@ final class TerminalViewModel: ObservableObject {
 
     // MARK: - Accessibility: "Read new output" (14.4)
 
+    /// The terminal menu's switch: saves the core's setting (the Settings screen shows the
+    /// same one).
+    func setReadNewOutput(_ on: Bool) {
+        var updated = core.settings()
+        updated.readNewOutput = on
+        do {
+            try core.updateSettings(settings: updated)
+            settings = updated
+            readNewOutput = on
+        } catch {
+            message = TerminalStrings.message(for: error)
+        }
+        updateAnnouncer()
+    }
+
     private func updateAnnouncer() {
         announcer?.invalidate()
         announcer = nil
@@ -572,7 +583,7 @@ final class TerminalViewModel: ObservableObject {
         on(UIScene.didActivateNotification) { m, _ in m.sceneDidBecomeActive() }
         on(UIScene.didEnterBackgroundNotification) { m, _ in m.sceneDidEnterBackground() }
         on(UIScene.willEnterForegroundNotification) { m, _ in m.sceneWillEnterForeground() }
-        on(.coreGraceEnded) { m, _ in m.graceEnded() }
+        on(.coreGraceEnded) { m, note in m.graceEnded(early: CoreLifecycleBridge.isEarly(note)) }
         on(UIScreen.capturedDidChangeNotification) { m, _ in m.captureChanged() }
     }
 
@@ -613,10 +624,15 @@ final class TerminalViewModel: ObservableObject {
         view?.terminalInput.stopKeyRepeat()
     }
 
-    /// The grace ended (`.coreGraceEnded`, posted before the background task ends): this
-    /// screen's attachment is detached now. The core detaches after its own grace as well.
-    private func graceEnded() {
-        guard !stopped else { return }
+    /// The grace ended (`.coreGraceEnded`, posted before the background task ends).
+    /// - On time: the core's own grace (the same 25 s, started a moment earlier) has detached
+    ///   the attachment; the core re-attaches it by itself on the foreground (12.3). Nothing
+    ///   to do: a `detach()` here would stop that re-attach.
+    /// - Early (iOS is ending the background task before the grace ran out): the core does not
+    ///   know, so the detach is sent here before the task ends (12.2). After this shell-side
+    ///   detach the core does not re-attach; the foreground attaches again.
+    private func graceEnded(early: Bool) {
+        guard !stopped, early else { return }
         if let session {
             session.detachSurface()
             session.detach()
@@ -626,21 +642,25 @@ final class TerminalViewModel: ObservableObject {
         hasSession = false
     }
 
-    /// Back within the grace: nothing to do. After a detach: attach again to the same
-    /// session (12.3); the core sends a fresh snapshot.
+    /// Back within the grace: nothing to do. After the core's grace detach: the core
+    /// re-attaches by itself (12.3) and sends a fresh snapshot. The shell attaches itself only
+    /// after its own detach (an early end of the background task) or when it holds no session,
+    /// and as a fallback when the core still reports the attachment detached a few seconds
+    /// later (`attach` is idempotent, so a late one does no harm).
     private func sceneWillEnterForeground() {
         guard !stopped else { return }
         settings = core.settings()
+        if readNewOutput != settings.readNewOutput {
+            readNewOutput = settings.readNewOutput
+            updateAnnouncer()
+        }
         view?.terminalInput.settingsChanged()
         view?.surfaceView.retry()
         if detachedForBackground || session == nil {
             detachedForBackground = false
             attach()
         } else {
-            // The core reconnects live links itself (12.2) and `attach` is idempotent; this
-            // is only a fallback: if the core reports this one detached shortly after, attach
-            // again.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.reattachFallbackDelay) { [weak self] in
                 MainActor.assumeIsolated {
                     guard let self, !self.stopped, self.isDetached, self.attachTask == nil else { return }
                     self.reattach()
@@ -648,6 +668,9 @@ final class TerminalViewModel: ObservableObject {
             }
         }
     }
+
+    /// How long the core gets to re-attach by itself before the screen's fallback does.
+    static let reattachFallbackDelay: TimeInterval = 3
 
     // MARK: - Preferences of this screen (not secrets; per device)
 

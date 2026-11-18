@@ -187,6 +187,13 @@ final class PushComposerTests: XCTestCase {
         XCTAssertEqual(composed.link?.target, .agents(host: hostID))
     }
 
+    func testAgentSessionIdIsNotShownButKeptForTheLink() {
+        let agentFields = fields(kind: "plugin:agents/permission", session: "agent:7f3a")
+        let composed = PushComposer.compose(.notification(agentFields), showDetails: true)
+        XCTAssertEqual(composed.text, .details(title: "workstation", subtitle: "", body: "Command finished: tests done"))
+        XCTAssertEqual(composed.link?.session, "agent:7f3a")
+    }
+
     func testCleanDropsControlAndBidiCharacters() {
         XCTAssertEqual(PushComposer.clean("a\u{1b}[31mb"), "a[31mb")
         XCTAssertEqual(PushComposer.clean("x\u{202e}y\u{2066}z"), "xyz")

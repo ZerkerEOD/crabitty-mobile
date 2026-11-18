@@ -20,6 +20,15 @@ final class SettingsModelTests: XCTestCase {
         XCTAssertEqual(model.errorMessage, "The settings file is damaged.")
     }
 
+    func testReadNewOutputIsTheCoresSetting() {
+        let core = FakeSettingsCore()
+        let model = SettingsModel(core: core)
+        XCTAssertFalse(model.settings.readNewOutput, "off by default (14.4)")
+        model.update { $0.readNewOutput = true }
+        XCTAssertTrue(core.stored.readNewOutput)
+        XCTAssertTrue(model.settings.readNewOutput)
+    }
+
     func testFontSizeIsClamped() {
         let core = FakeSettingsCore()
         let model = SettingsModel(core: core)

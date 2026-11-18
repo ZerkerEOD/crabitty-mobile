@@ -19,8 +19,7 @@ final class FakeAgentsChannel: AgentsChannelProtocol, @unchecked Sendable {
     private(set) var closeCount = 0
 
     func canDecide() -> Bool { decideAllowed }
-    // INTERFACE-RENAME: the protocol's `close` (see App/App/BindingRenames.swift).
-    func close() { closeCount += 1 }
+    func closeChannel() { closeCount += 1 }
     func decide(id: String, allow: Bool) throws {
         if let decideError { throw decideError }
         decisions.append((id, allow))

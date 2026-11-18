@@ -108,6 +108,20 @@ struct TerminalGestureState {
         }
     }
 
+    /// The point a handle drag starts from. The core reports `start` at the left edge and top
+    /// of the first selected cell and `end` at the right edge and bottom of the last one
+    /// (`on_selection`, 11.2); it maps a moved handle to the row under the point and the
+    /// nearest column boundary. A point on the bottom edge lies in the next row, so the drag
+    /// starts half a line inside the handle's own cell (at least 1 pt): a drag that has not
+    /// moved yet keeps the selection as it is.
+    static func dragAnchor(_ handle: SelectionHandle, start: CGPoint, end: CGPoint, lineHeight: CGFloat?) -> CGPoint {
+        let inset = max((lineHeight ?? 0) / 2, 1)
+        switch handle {
+        case .start: return CGPoint(x: start.x, y: start.y + inset)
+        case .end: return CGPoint(x: end.x, y: end.y - inset)
+        }
+    }
+
     /// Handle drawing positions: the core reports selection points in surface pixels.
     static func toView(_ p: Point, scale: CGFloat) -> CGPoint {
         guard scale > 0 else { return CGPoint(x: CGFloat(p.x), y: CGFloat(p.y)) }

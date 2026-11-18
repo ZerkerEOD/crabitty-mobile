@@ -71,7 +71,8 @@ struct AgentsDeepLink: Equatable {
     }
 
     /// From a notification's fields (`NotificationContent.host`, `.kind`, `.session`); nil
-    /// for kinds that are not agents kinds.
+    /// for kinds that are not agents kinds. For these kinds `session` is the agent session id
+    /// (`<agent>:<id>`, the id `AgentSession.id` carries), never a terminal session's name.
     init?(host: String, kind: String, session: String?) {
         guard AgentsDeepLink.isAgentsKind(kind), !host.isEmpty else { return nil }
         self.init(host: host, agentSession: session, forPermission: kind == AgentsDeepLink.permissionKind)

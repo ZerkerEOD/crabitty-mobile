@@ -17,6 +17,8 @@ struct PushDeepLink: Equatable, Sendable {
     static let maxKindLength = 128
 
     let host: String
+    /// The terminal session's name, or for `plugin:agents/*` kinds the agent session id
+    /// (`<agent>:<id>`; `NotificationContent.session`, 11.3).
     let session: String?
     let kind: String
 

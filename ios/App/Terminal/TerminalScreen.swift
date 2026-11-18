@@ -129,7 +129,7 @@ struct TerminalScreen: View {
                     }
                 }
                 Button {
-                    model.readNewOutput.toggle()
+                    model.setReadNewOutput(!model.readNewOutput)
                 } label: {
                     Label(
                         model.readNewOutput ? TerminalStrings.readOutputOff : TerminalStrings.readOutputOn,

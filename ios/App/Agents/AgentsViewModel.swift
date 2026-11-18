@@ -78,6 +78,8 @@ final class AgentsViewModel: ObservableObject {
     private(set) var generation = 0
     private var deepLink: AgentsDeepLink?
     private var loadToken = 0
+    /// A `load_more` is out for the focused session and its page has not arrived yet.
+    private var olderPageRequested = false
     /// How long "Loading earlier entries" waits for the core before the button comes back.
     var loadEarlierTimeout: TimeInterval = 10
 
@@ -116,6 +118,8 @@ final class AgentsViewModel: ObservableObject {
             sessions = AgentsViewModel.ordered(channel.sessions())
             pending = AgentsViewModel.ordered(channel.pending())
             if let id = focused {
+                // A new channel: read its snapshot once; its events then carry only new entries.
+                olderPageRequested = false
                 channel.subscribe(agentSession: id)
                 transcript.replace(with: channel.transcript(agentSession: id), more: transcript.more)
             }
@@ -149,6 +153,7 @@ final class AgentsViewModel: ObservableObject {
         box.close()
         deciding.removeAll()
         loadingEarlier = false
+        olderPageRequested = false
         phase = .idle
     }
 
@@ -177,9 +182,17 @@ final class AgentsViewModel: ObservableObject {
             resolveDeepLink(final: true)
         case .transcript(let id, let entries, let more):
             guard id == focused else { return }
-            let snapshot = box.current?.transcript(agentSession: id) ?? []
-            transcript.apply(snapshot: snapshot, delta: entries, more: more)
-            loadingEarlier = false
+            // The contract (11.2): new entries only, oldest first; the answer to `load_more`
+            // comes first in a callback of its own. A page counts as the older one only while
+            // a request is out and the page does end before what is shown (so a late or lost
+            // answer never puts new entries in front).
+            if olderPageRequested, TranscriptStore.isOlder(entries, than: transcript) {
+                olderPageRequested = false
+                loadingEarlier = false
+                transcript.prepend(entries, more: more)
+            } else {
+                transcript.append(entries, more: more)
+            }
         case .permission(let request):
             var list = pending.filter { $0.id != request.id }
             list.append(request)
@@ -195,6 +208,7 @@ final class AgentsViewModel: ObservableObject {
         case .result(let op, let ok, let message):
             guard !ok else { return }
             let base: String
+            // `op` is exactly "decide" or "prompt" (11.2); anything else gets the plain sentence.
             switch op {
             case "decide":
                 deciding.removeAll()
@@ -209,6 +223,7 @@ final class AgentsViewModel: ObservableObject {
             box.set(nil)
             deciding.removeAll()
             loadingEarlier = false
+            olderPageRequested = false
             phase = .closed(AgentsText.channelClosed)
         }
     }
@@ -230,6 +245,7 @@ final class AgentsViewModel: ObservableObject {
         focused = id
         transcript = TranscriptStore()
         loadingEarlier = false
+        olderPageRequested = false
         if let channel = box.current {
             channel.subscribe(agentSession: id)
             transcript.replace(with: channel.transcript(agentSession: id), more: false)
@@ -243,12 +259,14 @@ final class AgentsViewModel: ObservableObject {
         focused = nil
         transcript = TranscriptStore()
         loadingEarlier = false
+        olderPageRequested = false
     }
 
     /// Asks the core for older entries of the focused session; one request at a time.
     func loadEarlier() {
         guard let id = focused, transcript.more, !loadingEarlier, let channel = box.current else { return }
         loadingEarlier = true
+        olderPageRequested = true
         loadToken += 1
         let token = loadToken
         channel.loadMore(agentSession: id)

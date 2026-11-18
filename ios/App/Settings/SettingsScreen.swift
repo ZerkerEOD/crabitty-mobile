@@ -35,6 +35,7 @@ struct SettingsScreen: View {
             Group {
                 relaySection
                 appearanceSection
+                accessibilitySection
                 privacySection
                 notificationsSection
                 syncSection
@@ -165,6 +166,18 @@ struct SettingsScreen: View {
                 LabeledContent("Key row", value: "\(model.settings.keyRow.count) keys")
             }
             .appRow()
+        }
+    }
+
+    /// "Read new output" (14.4): the core's setting, also switchable from the terminal's menu.
+    private var accessibilitySection: some View {
+        Section {
+            Toggle("Read new output", isOn: setting(\.readNewOutput))
+                .appRow()
+        } header: {
+            Text("Accessibility")
+        } footer: {
+            Text("With VoiceOver on, new output in the terminal is read aloud.")
         }
     }
 

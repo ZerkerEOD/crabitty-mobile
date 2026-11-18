@@ -58,7 +58,7 @@ final class PushLinkResolverTests: XCTestCase {
 
     func testAgentKindsOpenAgents() async {
         let destination = await PushLinkResolver.destination(
-            for: link(session: "build", kind: "plugin:agents/waiting")
+            for: link(session: "agent:7f3a", kind: "plugin:agents/waiting")
         ) { _ in
             XCTFail("no lookup expected")
             return []

@@ -27,6 +27,8 @@ enum PushComposer {
 
     /// - `notification` with details allowed: host name, session name, the kind as a sentence
     ///   and the rule's title (never command or output text, which the payload does not carry).
+    ///   For `plugin:agents/*` kinds `session` is the agent session id (`<agent>:<id>`, 11.3),
+    ///   not a name: it is not shown (it still reaches the deep link).
     /// - `notification` without details (the default): the placeholder stays; the thread and
     ///   the deep link are still set so a tap opens the right place.
     /// - `duplicate`, `stale`: the placeholder, delivered silently.
@@ -48,7 +50,7 @@ enum PushComposer {
                 }
                 text = .details(
                     title: clean(fields.hostName),
-                    subtitle: clean(fields.session ?? ""),
+                    subtitle: fields.kind.hasPrefix(PushDeepLink.agentsKindPrefix) ? "" : clean(fields.session ?? ""),
                     body: body
                 )
             } else {

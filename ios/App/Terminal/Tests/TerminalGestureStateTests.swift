@@ -85,6 +85,14 @@ final class TerminalGestureStateTests: XCTestCase {
         XCTAssertNil(TerminalGestureState.handle(at: start, start: nil, end: nil))
     }
 
+    func testDragAnchorStartsInsideTheHandlesCell() {
+        let start = CGPoint(x: 10, y: 40)   // left edge, top of the first cell
+        let end = CGPoint(x: 90, y: 80)     // right edge, bottom of the last cell
+        XCTAssertEqual(TerminalGestureState.dragAnchor(.start, start: start, end: end, lineHeight: 20), CGPoint(x: 10, y: 50))
+        XCTAssertEqual(TerminalGestureState.dragAnchor(.end, start: start, end: end, lineHeight: 20), CGPoint(x: 90, y: 70))
+        XCTAssertEqual(TerminalGestureState.dragAnchor(.end, start: start, end: end, lineHeight: nil), CGPoint(x: 90, y: 79))
+    }
+
     func testHandleHitRadiusIsA44PointTarget() {
         let p = CGPoint(x: 50, y: 50)
         XCTAssertEqual(TerminalGestureState.handle(at: CGPoint(x: 50, y: 71), start: p, end: nil), .start)

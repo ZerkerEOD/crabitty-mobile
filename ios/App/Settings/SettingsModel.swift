@@ -46,7 +46,8 @@ final class SettingsModel: ObservableObject {
         clipboardClear: true,
         osc52: .ask,
         pushEnabled: false,
-        deviceName: ""
+        deviceName: "",
+        readNewOutput: false
     )
 
     func reload() {

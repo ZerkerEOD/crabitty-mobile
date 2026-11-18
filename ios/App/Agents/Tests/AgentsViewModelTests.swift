@@ -195,27 +195,40 @@ final class AgentsViewModelTests: XCTestCase {
         XCTAssertTrue(model.transcript.isEmpty)
     }
 
-    func testStreamingDeltaAppendsWhenSnapshotIsEmpty() async {
+    func testStreamingEventsAppendNewEntries() async {
         channel.sessionsValue = [AgentsFixtures.session("s1")]
         let model = await openModel()
         model.focus("s1")
         source.events?.onTranscript(agentSession: "s1", entries: [AgentsFixtures.entry("one", at: 1)], more: false)
-        source.events?.onTranscript(agentSession: "s1",
-                                    entries: [AgentsFixtures.entry("one", at: 1), AgentsFixtures.entry("two", at: 2)],
-                                    more: false)
+        source.events?.onTranscript(agentSession: "s1", entries: [AgentsFixtures.entry("two", at: 2)], more: false)
         await drainMainQueue()
         XCTAssertEqual(model.transcript.entries.map(\.text), ["one", "two"])
     }
 
-    func testSnapshotWinsOverDelta() async {
+    func testEventsDoNotReReadTheChannel() async {
         channel.sessionsValue = [AgentsFixtures.session("s1")]
+        channel.transcripts["s1"] = [AgentsFixtures.entry("x", at: 1)]
         let model = await openModel()
         model.focus("s1")
-        channel.transcripts["s1"] = [AgentsFixtures.entry("x", at: 1), AgentsFixtures.entry("y", at: 2)]
-        source.events?.onTranscript(agentSession: "s1", entries: [AgentsFixtures.entry("y", at: 2)], more: true)
+        // The channel's snapshot changes behind the view model; only the event's entries count.
+        channel.transcripts["s1"] = [AgentsFixtures.entry("x", at: 1), AgentsFixtures.entry("ignored", at: 2),
+                                     AgentsFixtures.entry("y", at: 3)]
+        source.events?.onTranscript(agentSession: "s1", entries: [AgentsFixtures.entry("y", at: 3)], more: true)
         await drainMainQueue()
         XCTAssertEqual(model.transcript.entries.map(\.text), ["x", "y"])
         XCTAssertTrue(model.transcript.more)
+    }
+
+    func testFirstEventRepeatingTheSnapshotIsNotDoubled() async {
+        channel.sessionsValue = [AgentsFixtures.session("s1")]
+        channel.transcripts["s1"] = [AgentsFixtures.entry("x", at: 1), AgentsFixtures.entry("y", at: 2)]
+        let model = await openModel()
+        model.focus("s1")
+        source.events?.onTranscript(agentSession: "s1",
+                                    entries: [AgentsFixtures.entry("x", at: 1), AgentsFixtures.entry("y", at: 2)],
+                                    more: false)
+        await drainMainQueue()
+        XCTAssertEqual(model.transcript.entries.map(\.text), ["x", "y"])
     }
 
     func testTranscriptOfAnotherSessionIsIgnored() async {
@@ -249,6 +262,22 @@ final class AgentsViewModelTests: XCTestCase {
         XCTAssertEqual(model.transcript.entries.map(\.text), ["old", "new"])
         model.loadEarlier()
         XCTAssertEqual(channel.loadMoreCalls.count, 1)
+    }
+
+    func testNewEntriesWhileLoadMoreIsOutStillAppend() async {
+        channel.sessionsValue = [AgentsFixtures.session("s1")]
+        let model = await openModel()
+        model.focus("s1")
+        source.events?.onTranscript(agentSession: "s1", entries: [AgentsFixtures.entry("mid", at: 10)], more: true)
+        await drainMainQueue()
+        model.loadEarlier()
+        // A new entry was already on its way before the older page.
+        source.events?.onTranscript(agentSession: "s1", entries: [AgentsFixtures.entry("new", at: 20)], more: true)
+        source.events?.onTranscript(agentSession: "s1", entries: [AgentsFixtures.entry("old", at: 1)], more: false)
+        source.events?.onTranscript(agentSession: "s1", entries: [AgentsFixtures.entry("newest", at: 30)], more: false)
+        await drainMainQueue()
+        XCTAssertEqual(model.transcript.entries.map(\.text), ["old", "mid", "new", "newest"])
+        XCTAssertFalse(model.loadingEarlier)
     }
 
     func testLoadEarlierGivesUpAfterTimeout() async throws {

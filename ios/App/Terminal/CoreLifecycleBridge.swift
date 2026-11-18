@@ -3,9 +3,11 @@ import UIKit
 
 extension Notification.Name {
     /// Posted on the main thread when the background grace (5.9, 12.2) ends, by its timer or
-    /// because iOS is about to end the background task: screens that hold an attachment detach
-    /// now, before the task ends (the terminal view model). The core detaches on its own too
-    /// (`on_background` started its grace timer); this is the shell's side of it.
+    /// because iOS is about to end the background task (`CoreLifecycleBridge.isEarly`). On
+    /// time, the core has detached by itself (`on_background` started its own 25 s grace) and
+    /// re-attaches on the foreground: screens do nothing. Early, the core's grace is still
+    /// running: screens that hold an attachment detach now, before the task ends (the
+    /// terminal view model), and attach again themselves on the foreground.
     static let coreGraceEnded = Notification.Name("core.graceEnded")
 }
 
@@ -35,6 +37,16 @@ final class CoreLifecycleBridge {
     /// iOS keeps a backgrounded app running for a short task window; the grace (5.9) is at
     /// most this long on iOS.
     static let graceSeconds: TimeInterval = 25
+    /// The task is held this much longer than the core's grace, so the core's own grace
+    /// detach goes out before iOS suspends the process.
+    static let detachSlackSeconds: TimeInterval = 2
+    /// The `userInfo` key of `.coreGraceEnded`: true when iOS ended the task early.
+    static let earlyKey = "early"
+
+    /// Whether a `.coreGraceEnded` notification reports an early end (see there).
+    static func isEarly(_ note: Notification) -> Bool {
+        (note.userInfo?[earlyKey] as? Bool) ?? false
+    }
 
     private weak var core: MobileCore?
     private var observers: [NSObjectProtocol] = []
@@ -114,23 +126,24 @@ final class CoreLifecycleBridge {
         guard graceTask == .invalid else { return }
         graceTask = UIApplication.shared.beginBackgroundTask(withName: "core.grace") { [weak self] in
             // The expiration handler runs on the main thread: the grace ends early (12.2).
-            MainActor.assumeIsolated { self?.endGrace(notify: true) }
+            MainActor.assumeIsolated { self?.endGrace(notify: true, early: true) }
         }
-        let timer = Timer(timeInterval: Self.graceSeconds, repeats: false) { [weak self] _ in
-            MainActor.assumeIsolated { self?.endGrace(notify: true) }
+        let timer = Timer(timeInterval: Self.graceSeconds + Self.detachSlackSeconds, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.endGrace(notify: true, early: false) }
         }
         RunLoop.main.add(timer, forMode: .common)
         graceTimer = timer
     }
 
-    /// Ends the grace: with `notify`, the screens detach first (`.coreGraceEnded`), then the
-    /// task ends. Without, the app came back within the grace and nothing is detached.
-    private func endGrace(notify: Bool) {
+    /// Ends the grace: with `notify`, the screens hear of it first (`.coreGraceEnded`; on an
+    /// `early` end they detach), then the task ends. Without, the app came back within the
+    /// grace and nothing is detached.
+    private func endGrace(notify: Bool, early: Bool = false) {
         graceTimer?.invalidate()
         graceTimer = nil
         guard graceTask != .invalid else { return }
         if notify {
-            NotificationCenter.default.post(name: .coreGraceEnded, object: nil)
+            NotificationCenter.default.post(name: .coreGraceEnded, object: nil, userInfo: [Self.earlyKey: early])
         }
         let task = graceTask
         graceTask = .invalid
@@ -144,7 +157,7 @@ struct NetworkChangeFilter {
     private var last: NetworkKind?
 
     static func kind(satisfied: Bool, wifi: Bool, cellular: Bool) -> NetworkKind {
-        guard satisfied else { return .none }
+        guard satisfied else { return NetworkKind.none }
         if wifi { return .wifi }
         if cellular { return .cellular }
         return .other

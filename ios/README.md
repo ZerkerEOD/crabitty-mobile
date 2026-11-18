@@ -125,8 +125,8 @@ All commands run from the root of this repository.
 ## Where the seams are
 
 `App/App/Seams.swift` names every screen and platform object of the other packages;
-`App/App/BindingRenames.swift` holds the two interface names the next binding generation
-renames (`// INTERFACE-RENAME`). App-wide lifecycle calls to the core have one owner,
+`App/App/BindingRenames.swift` holds the factories for the binding errors the app and its
+tests build (`CoreError.invalid(_:)`, `PlatformError.failed(_:)`, ...; field `detail`). App-wide lifecycle calls to the core have one owner,
 `App/Terminal/CoreLifecycleBridge.swift`; push has one application delegate (`AppDelegate`,
 a subclass of `PushAppDelegate`) and one path from a tapped notification to the router
 (`PushCoordinator.consumePendingRoute()` in `App/App/RootView.swift`).
