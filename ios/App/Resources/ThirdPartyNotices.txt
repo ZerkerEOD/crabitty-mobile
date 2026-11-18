@@ -1,0 +1,22 @@
+Third-party notices
+
+This app is licensed under the Apache License, Version 2.0.
+
+It includes or links the following third-party software.
+
+UniFFI
+https://github.com/mozilla/uniffi-rs
+Mozilla Public License 2.0. Linked into the app's native library; the app's generated bindings
+are produced by it.
+
+JNA (Java Native Access), Android app only
+https://github.com/java-native-access/jna
+Dual licensed under LGPL-2.1 or Apache-2.0; used under Apache-2.0.
+
+Noto Sans Mono
+https://github.com/notofonts/latin-greek-cyrillic
+Copyright 2022 The Noto Project Authors. SIL Open Font License 1.1.
+
+The native library also links Rust crates under permissive licences (MIT, Apache-2.0, BSD,
+ISC, Zlib, Unicode-3.0) and the MPL-2.0 crates of UniFFI. The complete generated list replaces
+this file in release builds.

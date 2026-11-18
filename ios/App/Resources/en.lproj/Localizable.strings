@@ -1,0 +1,9 @@
+/*
+  App strings (mobile.md 5.7, 8.3, 15.2 P14).
+
+  PUSH_PLACEHOLDER: the notification text the relay asks for with `loc-key` (the brand
+  constant Brand.pushPlaceholderKey). It is shown on the lock screen until the Notification
+  Service Extension opens the sealed payload, and stays when the payload cannot be opened.
+  The text is the app's own, never the relay's.
+*/
+"PUSH_PLACEHOLDER" = "Activity on a host";
