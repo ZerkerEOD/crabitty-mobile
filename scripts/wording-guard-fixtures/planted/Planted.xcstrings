@@ -1,0 +1,7 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "sponsor" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Sponsor this app" } } } }
+  },
+  "version" : "1.0"
+}

@@ -1,0 +1,14 @@
+// Generated from the brand crate of the Rust repository by brand-gen (mobile.md 19.3).
+// Do not edit: run `just mobile-brand` there. Initial copy written by MSKEL.
+// project.yml uses it as the base configuration of both build configurations.
+BRAND_DISPLAY_NAME = Hermitty
+BRAND_BUNDLE_ID = io.zerkersec.Hermitty
+BRAND_PUSH_EXTENSION_ID = io.zerkersec.Hermitty.push
+BRAND_APP_GROUP = group.io.zerkersec.Hermitty
+// The keychain access group shared by the app and its extension (6.1, 6.2): the app's own
+// identifier, prefixed with the team id by Xcode ($(AppIdentifierPrefix)).
+BRAND_KEYCHAIN_GROUP = io.zerkersec.Hermitty
+// Background ticket renewal (7.4): the BGTaskScheduler identifier.
+BRAND_RENEW_TASK_ID = io.zerkersec.Hermitty.renew-tickets
+PRODUCT_BUNDLE_IDENTIFIER = $(BRAND_BUNDLE_ID)
+APP_GROUP = $(BRAND_APP_GROUP)

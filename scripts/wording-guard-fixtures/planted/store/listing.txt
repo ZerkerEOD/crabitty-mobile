@@ -1,0 +1,2 @@
+Positive control: store metadata. Must be flagged.
+Includes a one-month subscription.

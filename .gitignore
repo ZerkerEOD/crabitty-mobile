@@ -1,0 +1,35 @@
+# Gradle and Android
+android/.gradle/
+android/.kotlin/
+android/build/
+android/*/build/
+android/local.properties
+android/core/src/main/jniLibs/*/*.so
+*.apk
+*.aab
+.cxx/
+.externalNativeBuild/
+captures/
+# Owner item O4: the Firebase configuration is the owner's, never committed.
+android/app/src/play/google-services.json
+
+# iOS (the Xcode project is generated from ios/project.yml)
+ios/*.xcodeproj/
+ios/*.xcworkspace/
+ios/Frameworks/*.xcframework/
+DerivedData/
+xcuserdata/
+
+# Editors and systems
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Signing material is never committed (owner items O1, O3)
+*.jks
+*.keystore
+key.properties
+*.p8
+*.p12
+*.mobileprovision

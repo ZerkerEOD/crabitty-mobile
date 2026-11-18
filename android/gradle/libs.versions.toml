@@ -1,0 +1,102 @@
+# Every dependency of the Android project (mobile.md 3.1, 19.6). Builds run offline
+# (`./gradlew --offline`), so a version here must be in ~/.gradle/caches.
+#
+# Marks:
+#   cached  the artifact file is in ~/.gradle/caches/modules-2/files-2.1 (looked up 2026-11-18)
+#   O6      NOT cached: needs owner item O6 (one approved Maven fetch). The version is a
+#           proposal; pin the version actually fetched here at fetch time.
+# "cached" covers the named artifact only. Whether its transitive dependencies are cached is
+# shown by `just android-deps` (offline dependency report); the 2026-11-18 report found, besides
+# Compose and JNA, three missing transitive artifacts (noted at work and firebaseMessaging).
+
+[versions]
+# Build tools (cached; the set the owner's other Android app builds with)
+agp = "8.11.1"                         # cached (com.android.tools.build:gradle, aapt2 8.11.1-12782657)
+kotlin = "2.2.20"                      # cached (kotlin-gradle-plugin, kotlin-stdlib)
+googleServices = "4.3.15"              # cached (com.google.gms:google-services); play flavour only
+
+# Android SDK levels (mobile.md 19.6); JDK 21 runs the build, bytecode targets 17
+compileSdk = "36"
+targetSdk = "35"
+minSdk = "26"
+
+# AndroidX and Google libraries
+coreKtx = "1.18.0"                     # cached
+activity = "1.12.4"                    # cached (activity, activity-ktx)
+appcompat = "1.6.1"                    # cached (not used by the Compose app; listed by the spec)
+lifecycle = "2.7.0"                    # cached (runtime, runtime-ktx, viewmodel-ktx, process, service)
+work = "2.9.0"                         # cached artifact, but its transitive androidx.room:room-ktx 2.5.0 and
+                                       # androidx.sqlite:sqlite-framework 2.3.0 are NOT: add them to O6
+                                       # (offline report 2026-11-18); 12-hour ticket renewal
+biometric = "1.1.0"                    # cached; app lock
+camerax = "1.6.1"                      # cached (camera-core, camera-camera2, camera-lifecycle)
+mlkitBarcode = "17.3.0"                # cached; QR pairing
+firebaseMessaging = "25.1.3"           # cached artifact, but its transitive com.google.firebase:firebase-common
+                                       # 22.0.1 is NOT: add it to O6; play flavour only
+coroutines = "1.11.0"                  # cached (kotlinx-coroutines-android, -core); UniFFI async bindings
+material = "1.12.0"                    # cached (listed by the spec; the app chrome is Compose)
+
+# Tests
+junit = "4.12"                         # cached
+androidxTestRunner = "1.2.0"           # cached (runner, rules)
+espresso = "3.2.0"                     # cached
+
+# ---- O6: not cached (mobile.md 3.3 item O6) ----
+composeBom = "2025.08.00"              # O6: Compose BOM (ui, ui-graphics, foundation, material3, tooling, test)
+activityCompose = "1.12.4"             # O6: same release train as the cached activity 1.12.4
+lifecycleCompose = "2.9.0"             # O6: lifecycle-runtime-compose, lifecycle-viewmodel-compose; this and
+                                       # navigation-compose raise every lifecycle artifact to 2.9.x at fetch time
+navigationCompose = "2.9.0"            # O6
+jna = "5.17.0"                         # O6: JNA >= 5.12 as @aar (Apache-2.0 election, ADR 0116); only 5.6.0 jar is cached
+androidxTestExtJunit = "1.3.0"         # O6: only its metadata is cached, not the artifact
+cameraView = "1.6.1"                   # O6, optional (PreviewView); CameraX core/camera2/lifecycle suffice without it
+
+[libraries]
+# Gradle plugins, on the root build script class path (resolved by module, no plugin markers)
+android-gradle = { module = "com.android.tools.build:gradle", version.ref = "agp" }
+kotlin-gradle = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+kotlin-compose-gradle = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }   # O6
+google-services-gradle = { module = "com.google.gms:google-services", version.ref = "googleServices" }
+
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
+androidx-activity-ktx = { module = "androidx.activity:activity-ktx", version.ref = "activity" }
+androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
+androidx-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "lifecycle" }
+androidx-lifecycle-viewmodel-ktx = { module = "androidx.lifecycle:lifecycle-viewmodel-ktx", version.ref = "lifecycle" }
+androidx-lifecycle-process = { module = "androidx.lifecycle:lifecycle-process", version.ref = "lifecycle" }
+androidx-lifecycle-service = { module = "androidx.lifecycle:lifecycle-service", version.ref = "lifecycle" }
+androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
+androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
+androidx-camera-core = { module = "androidx.camera:camera-core", version.ref = "camerax" }
+androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
+androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
+androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "cameraView" }   # O6, optional
+mlkit-barcode-scanning = { module = "com.google.mlkit:barcode-scanning", version.ref = "mlkitBarcode" }
+firebase-messaging = { module = "com.google.firebase:firebase-messaging", version.ref = "firebaseMessaging" }
+kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+google-material = { module = "com.google.android.material:material", version.ref = "material" }
+
+# O6: Compose
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+compose-ui = { module = "androidx.compose.ui:ui" }
+compose-ui-graphics = { module = "androidx.compose.ui:ui-graphics" }
+compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
+compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
+compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
+compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
+compose-foundation = { module = "androidx.compose.foundation:foundation" }
+compose-material3 = { module = "androidx.compose.material3:material3" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
+androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycleCompose" }
+androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycleCompose" }
+androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
+# O6: JNA for the UniFFI bindings, as an Android archive (native libraries per ABI)
+jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
+
+# Tests
+junit = { module = "junit:junit", version.ref = "junit" }
+androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
+androidx-test-rules = { module = "androidx.test:rules", version.ref = "androidxTestRunner" }
+androidx-test-espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref = "espresso" }
+androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "androidxTestExtJunit" }   # O6

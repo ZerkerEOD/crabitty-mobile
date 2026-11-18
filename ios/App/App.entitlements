@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  App entitlements (mobile.md 6.1 to 6.3, 8.3, 15.2 P2): the App Group shared with the
+  Notification Service Extension (state directory), one keychain access group shared with it
+  (the app's own identifier), and push. Needs owner item O1 (Apple Developer Program).
+-->
+<plist version="1.0">
+<dict>
+	<key>aps-environment</key>
+	<string>development</string>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>$(BRAND_APP_GROUP)</string>
+	</array>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)$(BRAND_KEYCHAIN_GROUP)</string>
+	</array>
+</dict>
+</plist>

@@ -1,0 +1,1 @@
+JVM unit tests (src/test): each package puts its view-model tests under its own package path here.

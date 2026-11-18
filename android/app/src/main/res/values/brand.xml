@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Generated from the brand crate of the Rust repository by brand-gen (mobile.md 19.3).
+  Do not edit: run `just mobile-brand` there. Initial copy written by MSKEL.
+-->
+<resources>
+    <string name="app_name" translatable="false">Hermitty</string>
+    <string name="credit_line" translatable="false">Brought to you by Aaron Sullivan (ZerkerEOD)</string>
+    <string name="credit_intro" translatable="false">Brought to you by</string>
+    <string name="credit_name" translatable="false">Aaron Sullivan</string>
+    <string name="credit_handle" translatable="false">ZerkerEOD</string>
+    <color name="palette_crimson">#B3001B</color>
+    <color name="palette_crimson_bright">#E5243B</color>
+    <color name="palette_crimson_deep">#7A0012</color>
+    <color name="palette_ink">#000000</color>
+    <color name="palette_ink1">#0A0A0A</color>
+    <color name="palette_ink2">#111111</color>
+    <color name="palette_ink3">#181818</color>
+    <color name="palette_ink4">#222222</color>
+    <color name="palette_chalk">#EDEDED</color>
+    <color name="palette_chalk_dim">#A3A3A3</color>
+</resources>

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  App manifest (mobile.md 19.6). Permissions: only what the spec's features need.
+    INTERNET, ACCESS_NETWORK_STATE  direct TLS, the hosted channel, services (7); network
+                                    change callbacks for roaming (7.5)
+    CAMERA                          QR pairing (5.3); asked when the scan screen opens
+    POST_NOTIFICATIONS              push notifications (8), Android 13 and later
+    USE_BIOMETRIC                   app lock (5.8)
+  Libraries merge their own: WorkManager (12-hour ticket renewal, 7.4) adds WAKE_LOCK and
+  RECEIVE_BOOT_COMPLETED; biometric adds USE_FINGERPRINT (API 26 to 27); firebase-messaging
+  (play flavour) adds its receive permission. WorkManager's FOREGROUND_SERVICE and its
+  foreground service are removed below: no foreground service in Phase 7 (1.3).
+  Backups (6.3): none; every domain is excluded from cloud backup and device transfer.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE"
+        tools:node="remove" />
+
+    <uses-feature
+        android:name="android.hardware.camera.any"
+        android:required="false" />
+
+    <application
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+        tools:targetApi="35">
+
+        <activity
+            android:name=".ui.app.MainActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            tools:node="remove" />
+
+        <!--
+          Placeholder (ANDPUSH, mobile.md 8.4): the UnifiedPush connector receiver, both
+          flavours. Uncomment when the class exists. The distributor's broadcasts carry the
+          actions below (from the published UnifiedPush Android specification; Unverified, O14).
+        <receiver
+            android:name=".platform.push.UnifiedPushReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="org.unifiedpush.android.connector.MESSAGE" />
+                <action android:name="org.unifiedpush.android.connector.UNREGISTERED" />
+                <action android:name="org.unifiedpush.android.connector.NEW_ENDPOINT" />
+                <action android:name="org.unifiedpush.android.connector.REGISTRATION_FAILED" />
+            </intent-filter>
+        </receiver>
+        -->
+    </application>
+</manifest>

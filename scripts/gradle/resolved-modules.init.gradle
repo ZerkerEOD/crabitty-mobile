@@ -1,0 +1,42 @@
+// Init script for scripts/gradle-licence-check.sh: adds `listResolvedModules` to every
+// project. For the release runtime class paths (what ships) it prints each module with the
+// path of its POM (requested explicitly: Gradle does not keep POMs of modules it resolved
+// through Gradle module metadata), and each dependency that could not be resolved.
+//   MODULE g:a:v <pom path | ->      UNRESOLVED <requested>
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.result.ResolvedArtifactResult
+import org.gradle.api.artifacts.result.UnresolvedDependencyResult
+import org.gradle.maven.MavenModule
+import org.gradle.maven.MavenPomArtifact
+
+allprojects {
+    tasks.register("listResolvedModules") {
+        doLast {
+            def ids = new LinkedHashSet()
+            project.configurations
+                .matching { it.name == "releaseRuntimeClasspath" || it.name.endsWith("ReleaseRuntimeClasspath") }
+                .each { c ->
+                    def result = c.incoming.resolutionResult
+                    result.allComponents.each { comp ->
+                        if (comp.id instanceof ModuleComponentIdentifier) ids << comp.id
+                    }
+                    result.allDependencies.each { d ->
+                        if (d instanceof UnresolvedDependencyResult) println "UNRESOLVED ${d.requested.displayName}"
+                    }
+                }
+            def poms = [:]
+            if (!ids.isEmpty()) {
+                def query = project.dependencies.createArtifactResolutionQuery()
+                    .forComponents(ids)
+                    .withArtifacts(MavenModule, MavenPomArtifact)
+                    .execute()
+                query.resolvedComponents.each { rc ->
+                    rc.getArtifacts(MavenPomArtifact).each { a ->
+                        if (a instanceof ResolvedArtifactResult) poms[rc.id.displayName] = a.file.absolutePath
+                    }
+                }
+            }
+            ids.each { id -> println "MODULE ${id.displayName} ${poms[id.displayName] ?: '-'}" }
+        }
+    }
+}

@@ -1,0 +1,18 @@
+Hermitty mobile
+Copyright 2026 the Hermitty authors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes or links third-party software:
+
+- UniFFI (https://github.com/mozilla/uniffi-rs): Mozilla Public License 2.0. Linked into the
+  native library built from the Rust repository; the generated bindings in bindings/ are
+  produced by it.
+- JNA (https://github.com/java-native-access/jna): dual licensed under LGPL-2.1 or
+  Apache-2.0; used under Apache-2.0.
+- Noto Sans Mono (assets/fonts/): Copyright 2022 The Noto Project Authors
+  (https://github.com/notofonts/latin-greek-cyrillic), SIL Open Font License 1.1
+  (assets/fonts/OFL.txt).
+
+The complete third-party notices of a build are generated for the app's About screen
+(mobile.md 5.8).
