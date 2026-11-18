@@ -98,21 +98,34 @@ class AgentsLogicTest {
     }
 
     @Test
-    fun mergeAppendsSkipsResendsAndPrependsOlderPages() {
+    fun appendTakesNewEntriesAndSkipsResends() {
         val held = listOf(entry(5UL), entry(6UL))
-        assertEquals(held, mergeEntries(held, listOf(entry(6UL))))
-        assertEquals(held, mergeEntries(held, listOf(entry(5UL), entry(6UL))))
-        assertEquals(listOf(5UL, 6UL, 7UL), mergeEntries(held, listOf(entry(6UL), entry(7UL))).map { it.timeMs })
-        assertEquals(listOf(1UL, 2UL, 5UL, 6UL), mergeEntries(held, listOf(entry(1UL), entry(2UL))).map { it.timeMs })
+        assertEquals(listOf(5UL, 6UL, 7UL, 8UL), appendNew(held, listOf(entry(7UL), entry(8UL))).map { it.timeMs })
+        assertEquals(held, appendNew(held, listOf(entry(6UL))))
+        assertEquals(held, appendNew(held, listOf(entry(5UL), entry(6UL))))
+        assertEquals(listOf(5UL, 6UL, 7UL), appendNew(held, listOf(entry(6UL), entry(7UL))).map { it.timeMs })
         // Two different entries with the same time are both kept.
-        assertEquals(3, mergeEntries(held, listOf(entry(6UL, "other"))).size)
-        assertEquals(held, mergeEntries(emptyList(), held))
+        assertEquals(3, appendNew(held, listOf(entry(6UL, "other"))).size)
+        assertEquals(held, appendNew(emptyList(), held))
+        assertEquals(held, appendNew(held, emptyList()))
     }
 
     @Test
-    fun mergeKeepsAtMostTheCap() {
+    fun anOlderPageGoesInFront() {
+        val held = listOf(entry(5UL), entry(6UL))
+        assertEquals(listOf(1UL, 2UL, 5UL, 6UL), prependOlder(held, listOf(entry(1UL), entry(2UL))).map { it.timeMs })
+        // An entry of the page already held is not repeated.
+        assertEquals(listOf(4UL, 5UL, 6UL), prependOlder(held, listOf(entry(4UL), entry(5UL))).map { it.timeMs })
+        assertEquals(held, prependOlder(emptyList(), held))
+        assertTrue(isOlderPage(held, listOf(entry(1UL), entry(4UL))))
+        assertFalse(isOlderPage(held, listOf(entry(1UL), entry(5UL))))
+        assertFalse(isOlderPage(emptyList(), held))
+    }
+
+    @Test
+    fun appendKeepsAtMostTheCap() {
         val held = (1..MAX_ROWS).map { entry(it.toULong()) }
-        val merged = mergeEntries(held, listOf(entry((MAX_ROWS + 1).toULong())))
+        val merged = appendNew(held, listOf(entry((MAX_ROWS + 1).toULong())))
         assertEquals(MAX_ROWS, merged.size)
         assertEquals((MAX_ROWS + 1).toULong(), merged.last().timeMs)
     }

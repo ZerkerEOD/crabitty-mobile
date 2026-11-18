@@ -172,17 +172,17 @@ fun preview(text: String): String {
 }
 
 /**
- * Merges a batch from `on_transcript` into [current], for when the core delivers entries only
- * through the callback (an empty `transcript()` snapshot). A batch wholly older than the first
- * entry held is an older page and goes in front; anything else is appended, skipping entries
- * at or before the newest one held that are already present (a resend, like the desktop
- * model's sequence check). Keeps at most [MAX_ROWS], the newest.
+ * Appends a batch of `on_transcript` to [current]. The core delivers only entries not delivered
+ * before, oldest first (mobile.md 11.2), so a batch normally goes on the end as it is. Entries
+ * at or before the newest one held that are already present are skipped (a first page that
+ * overlaps the snapshot read when the transcript was opened). Keeps at most [MAX_ROWS], the
+ * newest.
  */
-fun mergeEntries(current: List<TranscriptEntry>, batch: List<TranscriptEntry>): List<TranscriptEntry> {
+fun appendNew(current: List<TranscriptEntry>, batch: List<TranscriptEntry>): List<TranscriptEntry> {
     if (batch.isEmpty()) return current
     if (current.isEmpty()) return capEntries(batch)
-    if (batch.last().timeMs < current.first().timeMs) return capEntries(batch + current)
     val newest = current.last().timeMs
+    if (batch.first().timeMs > newest) return capEntries(current + batch)
     val tail = current.takeLastWhile { it.timeMs >= newest }.toMutableList()
     val out = ArrayList<TranscriptEntry>(current.size + batch.size)
     out.addAll(current)
@@ -193,6 +193,24 @@ fun mergeEntries(current: List<TranscriptEntry>, batch: List<TranscriptEntry>): 
     }
     return capEntries(out)
 }
+
+/**
+ * Puts the older page that `load_more` brought (its own `on_transcript`, before any newer
+ * entries) in front of [current]. Entries of the page already held are skipped. Keeps at most
+ * [MAX_ROWS], the newest.
+ */
+fun prependOlder(current: List<TranscriptEntry>, page: List<TranscriptEntry>): List<TranscriptEntry> {
+    if (page.isEmpty()) return current
+    if (current.isEmpty()) return capEntries(page)
+    val first = current.first().timeMs
+    val head = current.takeWhile { it.timeMs <= first }.toMutableList()
+    val older = page.filter { e -> e.timeMs < first || (e.timeMs == first && !head.remove(e)) }
+    return capEntries(older + current)
+}
+
+/** Whether [batch] lies wholly before the first entry held: an older page. */
+fun isOlderPage(current: List<TranscriptEntry>, batch: List<TranscriptEntry>): Boolean =
+    current.isNotEmpty() && batch.isNotEmpty() && batch.last().timeMs < current.first().timeMs
 
 private fun capEntries(entries: List<TranscriptEntry>): List<TranscriptEntry> =
     if (entries.size > MAX_ROWS) entries.subList(entries.size - MAX_ROWS, entries.size).toList() else entries

@@ -22,6 +22,7 @@ import android.view.inputmethod.InputMethodManager
 import io.zerkersec.hermitty.brand.Brand
 import io.zerkersec.hermitty.core.Point
 import io.zerkersec.hermitty.core.Rect
+import io.zerkersec.hermitty.core.SelectionHandle
 import io.zerkersec.hermitty.core.SelectionInfo
 
 /**
@@ -257,12 +258,12 @@ class TerminalInputView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val sel = selection ?: return
-        drawHandle(canvas, sel.start)
-        drawHandle(canvas, sel.end)
+        drawHandle(canvas, SelectionHandle.START, sel.start)
+        drawHandle(canvas, SelectionHandle.END, sel.end)
     }
 
-    private fun drawHandle(canvas: Canvas, anchor: Point) {
-        val centre = gestures.handleCentre(anchor)
+    private fun drawHandle(canvas: Canvas, handle: SelectionHandle, anchor: Point) {
+        val centre = gestures.handleCentre(handle, anchor)
         canvas.drawLine(anchor.x, anchor.y, centre.x, centre.y, stemPaint)
         canvas.drawCircle(centre.x, centre.y, gestureConfig.handleRadiusPx, handlePaint)
     }

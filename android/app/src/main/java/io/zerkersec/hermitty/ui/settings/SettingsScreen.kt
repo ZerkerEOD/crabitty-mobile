@@ -197,6 +197,12 @@ private fun SettingsList(
             value = settings.keyRow.joinToString(" ") { KeyRows.caption(it) },
             onClick = { onOpen(Route.SettingsKeyRow.pattern) },
         )
+        SwitchRow(
+            title = stringResource(R.string.settings_read_new_output),
+            summary = stringResource(R.string.settings_read_new_output_summary),
+            checked = settings.readNewOutput,
+            onChange = viewModel::setReadNewOutput,
+        )
 
         // ---------------------------------------------------------------- privacy
         SectionHeader(stringResource(R.string.settings_privacy))

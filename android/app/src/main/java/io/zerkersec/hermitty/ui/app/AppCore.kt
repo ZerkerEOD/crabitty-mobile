@@ -20,6 +20,7 @@ import io.zerkersec.hermitty.core.PlatformSigner
 import io.zerkersec.hermitty.core.PlatformTrust
 import io.zerkersec.hermitty.core.Settings
 import io.zerkersec.hermitty.core.SyncInfo
+import io.zerkersec.hermitty.platform.push.PushController
 import io.zerkersec.hermitty.platform.push.TicketRenewal
 import io.zerkersec.hermitty.ui.terminal.CoreLifecycleHooks
 import kotlinx.coroutines.channels.BufferOverflow
@@ -158,6 +159,15 @@ object AppCore : CoreSource {
         val app = appContext as? PhoneApplication ?: return
         app.lockSettings.remember(settings)
         main.post { app.lock.settingsChanged() }
+    }
+
+    /**
+     * Settings > Notifications was turned off: the push delivery is cleared and the
+     * registration removed (8.2 step 5; [PushController.turnOff]).
+     */
+    fun pushTurnedOff() {
+        val app = appContext ?: return
+        PushController.get(app).turnOff()
     }
 
     /**

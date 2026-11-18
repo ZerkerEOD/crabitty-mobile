@@ -47,6 +47,7 @@ class SettingsViewModel(
     syncEvents: Flow<SyncInfo?> = AppCore.sync,
     private val onApplied: (Settings) -> Unit = AppCore::noteSettings,
     private val onHostsEdited: () -> Unit = AppCore::hostsEdited,
+    private val onPushOff: () -> Unit = AppCore::pushTurnedOff,
     scope: CoroutineScope? = null,
     work: CoroutineDispatcher = defaultWork,
 ) : CoreViewModel(core, scope, work) {
@@ -85,14 +86,20 @@ class SettingsViewModel(
     // ------------------------------------------------------------------ plain settings
 
     /** Applies [change] to the settings record and saves it; reverts on failure. */
-    fun update(change: (Settings) -> Settings) {
+    fun update(change: (Settings) -> Settings) = update(change, saved = {})
+
+    /** As [update]; [saved] runs once the core has stored the change. */
+    private fun update(change: (Settings) -> Settings, saved: () -> Unit) {
         val old = mutable.value.settings ?: return
         val new = change(old)
         if (new == old) return
         mutable.update { it.copy(settings = new) }
         scope.launch {
             when (val r = attempt { it.updateSettings(new) }) {
-                is Outcome.Ok -> onApplied(new)
+                is Outcome.Ok -> {
+                    onApplied(new)
+                    saved()
+                }
                 is Outcome.Failed -> mutable.update {
                     // Revert only if nothing newer replaced it meanwhile.
                     if (it.settings == new) it.copy(settings = old, message = r.message) else it.copy(message = r.message)
@@ -119,7 +126,14 @@ class SettingsViewModel(
 
     fun setOsc52(policy: Osc52Policy) = update { it.copy(osc52 = policy) }
 
-    fun setPushEnabled(on: Boolean) = update { it.copy(pushEnabled = on) }
+    /**
+     * Notifications on or off (5.8). Off also clears the delivery choice and unregisters push
+     * ([onPushOff]: `pushUnregister`), once the core has saved the switch.
+     */
+    fun setPushEnabled(on: Boolean) = update({ it.copy(pushEnabled = on) }, saved = { if (!on) onPushOff() })
+
+    /** "Read new output" (14.4): the terminal screen announces new output to TalkBack. */
+    fun setReadNewOutput(on: Boolean) = update { it.copy(readNewOutput = on) }
 
     /** The device name sent when pairing (5.3 item 5: at most 64 bytes; the core sanitises). */
     fun setDeviceName(name: String) {

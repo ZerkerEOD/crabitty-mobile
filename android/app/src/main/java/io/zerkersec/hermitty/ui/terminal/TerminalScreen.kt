@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -120,6 +121,14 @@ internal fun TerminalContent(controller: TerminalController, onBack: () -> Unit,
         // Focus for hardware keyboards; the soft keyboard waits for a tap (5.5).
         if (state.phase == TerminalPhase.Attached && !state.readOnly) viewport?.inputView?.requestFocus()
     }
+    LaunchedEffect(state.readNewOutput, controller) {
+        // "Read new output" (14.4): at most one announcement a second.
+        if (!state.readNewOutput) return@LaunchedEffect
+        while (true) {
+            delay(1000)
+            controller.announceTick()
+        }
+    }
     LaunchedEffect(state.notice) {
         if (state.notice != null) {
             delay(3000)
@@ -150,6 +159,7 @@ internal fun TerminalContent(controller: TerminalController, onBack: () -> Unit,
                     vp.inputView.selection = state.selection
                 },
             )
+            if (state.readNewOutput) NewOutputRegion(state.announcement)
             state.selection?.let { SelectionMenu(it, controller) }
             PhaseOverlay(state, controller, onBack)
             state.notice?.let { Notice(it, Modifier.align(Alignment.BottomCenter)) }
@@ -383,11 +393,29 @@ private fun IconText(glyph: String, description: String, onClick: () -> Unit) {
     }
 }
 
+/**
+ * "Read new output" (14.4): an empty, undrawn node whose description is the latest new output;
+ * as a polite live region TalkBack reads each change of it once.
+ */
+@Composable
+private fun NewOutputRegion(announcement: String?) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(1.dp)
+            .semantics {
+                liveRegion = LiveRegionMode.Polite
+                contentDescription = announcement.orEmpty()
+            },
+    )
+}
+
 /** Copy, Select all, Search above the selection (5.5). */
 @Composable
 private fun SelectionMenu(selection: SelectionInfo, controller: TerminalController) {
     val density = LocalDensity.current
-    val lift = with(density) { 56.dp.toPx() }
+    // Above the start handle, which hangs above the top of the first selected cell.
+    val lift = with(density) { 80.dp.toPx() }
     val drop = with(density) { 40.dp.toPx() }
     val y = (selection.start.y - lift).let { if (it < 0f) selection.end.y + drop else it }
     val x = (minOf(selection.start.x, selection.end.x) - with(density) { 16.dp.toPx() }).coerceAtLeast(0f)

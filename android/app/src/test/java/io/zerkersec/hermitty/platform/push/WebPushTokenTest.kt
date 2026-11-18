@@ -15,8 +15,6 @@ class WebPushTokenTest {
     fun buildsCompactJsonInOrder() {
         val token = WebPushToken.build("https://push.example.org/up/abc?x=1", point, auth)
         assertEquals("""{"endpoint":"https://push.example.org/up/abc?x=1","p256dh":"$point","auth":"$auth"}""", token)
-        val parsed = MiniJson.parse(token!!) as Map<*, *>
-        assertEquals(listOf("endpoint", "p256dh", "auth"), parsed.keys.toList())
     }
 
     @Test

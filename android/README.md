@@ -2,8 +2,8 @@
 
 Gradle project with two modules:
 
-- `:core`, an Android library: the UniFFI Kotlin bindings (`../bindings/kotlin`, compiled from
-  a shimmed copy, see below), `NativeSurface`, the native library in
+- `:core`, an Android library: the UniFFI Kotlin bindings (`../bindings/kotlin`, compiled
+  as committed), `NativeSurface`, the native library in
   `core/src/main/jniLibs/<abi>/`, and JNA 5.17.0 as an Android archive.
 - `:app`, the Compose application (`ui/**` screens, `platform/**` keys, trust, lock, camera and
   push), with the flavours `play` (Firebase Cloud Messaging) and `foss` (no Firebase).
@@ -62,17 +62,6 @@ or `just mobile-lib` in the Rust repository. Both need the Android Rust targets
 crate graph for that target. Without the library the APK still builds, installs and shows its
 screens; every screen that needs the core says "This build of the app is missing its core
 library."
-
-### The bindings shim (temporary)
-
-The committed bindings do not compile: error variants with a field named `message` clash with
-`Throwable.message`, and `AgentsChannel.close()` clashes with the generated
-`AutoCloseable.close()`. The Rust interface renames them (`detail`, `close_channel`). Until the
-bindings are regenerated, `:core`'s task `bindingsShim` runs `../scripts/apply-bindings-shim.sh`,
-which copies `bindings/kotlin` into `core/build/generated/` and applies `bindings-shim.patch`
-(exactly those two renames) to the copy; `bindings/` is never written. App code reaches the two
-names only through `ui/app/InterfaceRenames.kt` (marked `INTERFACE-RENAME`). After the
-regeneration the script reports "copied only": then delete the patch, the script and the task.
 
 ## Flavours
 

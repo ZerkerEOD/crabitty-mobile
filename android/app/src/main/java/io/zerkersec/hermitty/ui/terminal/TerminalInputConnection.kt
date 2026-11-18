@@ -12,9 +12,10 @@ import android.view.inputmethod.ExtractedTextRequest
  * committed text as `text`, deletions as `delete_backward`, key events as `key`.
  *
  * - `setComposingText` → `compose(preedit, cursor)`; `finishComposingText` commits the
- *   composing text (Android's meaning: it stays in the editor) and ends the composition.
- * - `commitText` ends the composition (`compose("", 0)`) and sends the text; it replaces
- *   any composing text, which the program never received.
+ *   composing text (Android's meaning: it stays in the editor) through `text` first and then
+ *   ends the composition with `compose("", 0)` (the core drops the text when ended first).
+ * - `commitText` sends the text and then ends the composition; the text replaces any
+ *   composing text, which the program never received. The order lives in [ImeComposition].
  * - `deleteSurroundingText(before, after)` → `delete_backward(before)`, clamped; `after` is
  *   ignored (nothing exists after the terminal's cursor for the IME). While composing, the
  *   IME edits its own composing text through `setComposingText`, so deletions arrive here
@@ -25,14 +26,16 @@ import android.view.inputmethod.ExtractedTextRequest
 internal class TerminalInputConnection(
     private val view: TerminalInputView,
 ) : BaseInputConnection(view, false) {
-    private var composing = ""
-
     private val controller: TerminalController? get() = view.controller
 
+    private val composition = ImeComposition(
+        compose = { preedit, cursor -> controller?.compose(preedit, cursor) },
+        commit = { text -> controller?.commitText(text) },
+    )
+
     override fun setComposingText(text: CharSequence?, newCursorPosition: Int): Boolean {
-        val c = controller ?: return false
-        composing = text?.toString().orEmpty()
-        c.compose(composing, ImeMath.preeditCursor(composing, newCursorPosition))
+        if (controller == null) return false
+        composition.set(text?.toString().orEmpty(), newCursorPosition)
         return true
     }
 
@@ -42,24 +45,14 @@ internal class TerminalInputConnection(
     }
 
     override fun finishComposingText(): Boolean {
-        val c = controller ?: return false
-        if (composing.isNotEmpty()) {
-            val text = composing
-            composing = ""
-            c.compose("", 0)
-            c.commitText(text)
-        }
+        if (controller == null) return false
+        composition.finish()
         return true
     }
 
     override fun commitText(text: CharSequence?, newCursorPosition: Int): Boolean {
-        val c = controller ?: return false
-        if (composing.isNotEmpty()) {
-            composing = ""
-            c.compose("", 0)
-        }
-        val s = text?.toString().orEmpty()
-        if (s.isNotEmpty()) c.commitText(s)
+        if (controller == null) return false
+        composition.commitReplacing(text?.toString().orEmpty())
         return true
     }
 
@@ -85,7 +78,7 @@ internal class TerminalInputConnection(
     override fun performEditorAction(actionCode: Int): Boolean {
         // Some IMEs send Enter as an editor action instead of a key event.
         val c = controller ?: return false
-        if (composing.isNotEmpty()) finishComposingText()
+        composition.finish()
         c.commitText("\n")
         return true
     }
@@ -104,10 +97,7 @@ internal class TerminalInputConnection(
     }
 
     override fun closeConnection() {
-        if (composing.isNotEmpty()) {
-            composing = ""
-            controller?.compose("", 0)
-        }
+        composition.abandon()
         super.closeConnection()
     }
 

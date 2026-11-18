@@ -116,7 +116,7 @@ class GestureMachineTest {
     @Test
     fun touchOnAHandleDragsIt() {
         m.handles = HandleAnchors(start = p(100f, 100f), end = p(300f, 140f))
-        // The end handle's centre hangs 20 px below its anchor.
+        // The end handle's centre hangs 20 px below its anchor (the bottom of the last cell).
         m.down(0, 305f, 162f, 0)
         assertNull(m.longPressDeadline)
         assertEquals(
@@ -125,11 +125,17 @@ class GestureMachineTest {
         )
         assertEquals(listOf(Gesture.DragEnd), m.up(0, 345f, 172f, 20))
 
-        m.down(0, 95f, 118f, 100)
+        // The start handle's centre hangs 20 px above its anchor (the top of the first cell).
+        m.down(0, 95f, 82f, 100)
         assertEquals(
             listOf(Gesture.DragHandle(SelectionHandle.START, p(90f, 100f))),
-            m.move(listOf(0 to p(85f, 118f)), 110),
+            m.move(listOf(0 to p(85f, 82f)), 110),
         )
+        assertEquals(listOf(Gesture.DragEnd), m.up(0, 85f, 82f, 120))
+
+        // Below the start anchor is the selected text, not a handle.
+        m.down(0, 100f, 118f, 200)
+        assertNotNull(m.longPressDeadline)
     }
 
     @Test

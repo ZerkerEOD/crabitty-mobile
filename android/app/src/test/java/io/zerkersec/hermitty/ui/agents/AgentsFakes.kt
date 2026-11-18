@@ -47,7 +47,7 @@ class FakeChannel(
     var promptError: Throwable? = null
 
     override fun canDecide(): Boolean = admin
-    override fun closeChannel() { // INTERFACE-RENAME (AgentsChannel.close_channel)
+    override fun closeChannel() {
         closed++
     }
 

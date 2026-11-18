@@ -80,12 +80,16 @@ object AgentsText {
     fun channelClosed(reason: String): String =
         if (reason.isBlank()) CHANNEL_CLOSED else "$CHANNEL_CLOSED $reason"
 
-    /** A failed operation reported by `on_result`. */
-    fun operationFailed(op: String, message: String): String {
+    /** `on_result`'s operations: exactly these two (mobile.md 11.2). */
+    const val OP_DECIDE = "decide"
+    const val OP_PROMPT = "prompt"
+
+    /** A failed [OP_DECIDE] or [OP_PROMPT] reported by `on_result`; null for any other op. */
+    fun operationFailed(op: String, message: String): String? {
         val what = when (op) {
-            "decide" -> "The answer was not accepted."
-            "prompt" -> "The message was not delivered."
-            else -> "The host did not accept the request."
+            OP_DECIDE -> "The answer was not accepted."
+            OP_PROMPT -> "The message was not delivered."
+            else -> return null
         }
         return if (message.isBlank()) what else "$what $message"
     }

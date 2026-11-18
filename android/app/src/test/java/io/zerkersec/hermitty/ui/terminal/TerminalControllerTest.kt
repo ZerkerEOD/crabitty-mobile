@@ -14,7 +14,6 @@ import io.zerkersec.hermitty.core.LastView
 import io.zerkersec.hermitty.core.LayoutSummary
 import io.zerkersec.hermitty.core.LinkInfo
 import io.zerkersec.hermitty.core.Modifiers
-import io.zerkersec.hermitty.core.Osc52Policy
 import io.zerkersec.hermitty.core.PaneSummary
 import io.zerkersec.hermitty.core.PasteOutcome
 import io.zerkersec.hermitty.core.Point
@@ -105,14 +104,15 @@ class TerminalControllerTest {
         override fun state(): ConnState = ConnState.Live(RouteKind.DIRECT)
         override fun tap(at: Point): TapOutcome = tapOutcome
         override fun text(text: String) { texts += text }
-        override fun visibleText(): String = "screen"
+        var screen = "screen"
+        override fun visibleText(): String = screen
     }
 
     private class FakeCore : TerminalCoreAccess {
         var role: DeviceRole? = DeviceRole.READ_WRITE
         var failWith: Exception? = null
         var lastView: LastView? = null
-        var osc52 = Osc52Policy.ASK
+        var readNewOutput = false
         val attaches = mutableListOf<Pair<AttachOptions, TerminalEvents>>()
         val sessions = mutableListOf<FakeSession>()
         val savedFontSizes = mutableListOf<Float>()
@@ -127,10 +127,10 @@ class TerminalControllerTest {
         override fun keyRow(): List<KeyRowItem> = KeyRow.DEFAULT
         override fun fontSize(): Float = 12f
         override fun saveFontSize(points: Float) { savedFontSizes += points }
-        override fun osc52(): Osc52Policy = osc52
         override fun secureScreen(): Boolean = true
         override fun clipboardClear(): Boolean = true
         override fun lastView(): LastView? = lastView
+        override fun readNewOutput(): Boolean = readNewOutput
     }
 
     private val core = FakeCore()
@@ -419,19 +419,59 @@ class TerminalControllerTest {
     }
 
     @Test
-    fun clipboardRequestsFollowThePolicy() {
+    fun clipboardRequestUnderAskAsksAndAnswers() {
         val c = controller()
-        events.onClipboard(ClipboardRequest("secret"))
-        assertEquals(ClipboardRequest("secret"), c.state.value.clipboardRequest)
+        events.onClipboard(ClipboardRequest("secret", allowed = false))
+        assertEquals(ClipboardRequest("secret", allowed = false), c.state.value.clipboardRequest)
+        assertFalse(TerminalEffect.Copy("secret") in effects)
         c.answerClipboard(true)
         assertTrue(TerminalEffect.Copy("secret") in effects)
         assertTrue("allowClipboard true" in c.fake.calls)
 
-        core.osc52 = Osc52Policy.NEVER
-        events.onClipboard(ClipboardRequest("other"))
+        events.onClipboard(ClipboardRequest("other", allowed = false))
+        c.answerClipboard(false)
         assertNull(c.state.value.clipboardRequest)
         assertTrue("allowClipboard false" in c.fake.calls)
         assertFalse(TerminalEffect.Copy("other") in effects)
+    }
+
+    @Test
+    fun clipboardRequestUnderAllowWritesAtOnceAndAnswersNothing() {
+        val c = controller()
+        events.onClipboard(ClipboardRequest("granted", allowed = true))
+        assertTrue(TerminalEffect.Copy("granted") in effects)
+        assertNull(c.state.value.clipboardRequest)
+        assertTrue(c.fake.calls.none { it.startsWith("allowClipboard") })
+    }
+
+    @Test
+    fun readNewOutputFollowsTheCoreSetting() {
+        val c = controller()
+        assertFalse(c.state.value.readNewOutput)
+        c.fake.screen = "a"
+        c.announceTick()
+        c.fake.screen = "a\nb"
+        c.announceTick()
+        assertNull(c.state.value.announcement) // off: nothing is read
+
+        // Turned on in Settings; picked up when the screen comes back.
+        core.readNewOutput = true
+        c.onBackground()
+        c.onForeground()
+        assertTrue(c.state.value.readNewOutput)
+        c.announceTick() // baseline: the screen is not read out on arrival
+        assertNull(c.state.value.announcement)
+        c.fake.screen = "a\nb\nnew line"
+        c.announceTick()
+        assertEquals("new line", c.state.value.announcement)
+        c.announceTick() // nothing new: the last announcement stays, nothing repeats
+        assertEquals("new line", c.state.value.announcement)
+
+        // In the background nothing is read.
+        c.onBackground()
+        c.fake.screen = "a\nb\nnew line\nhidden"
+        c.announceTick()
+        assertEquals("new line", c.state.value.announcement)
     }
 
     @Test

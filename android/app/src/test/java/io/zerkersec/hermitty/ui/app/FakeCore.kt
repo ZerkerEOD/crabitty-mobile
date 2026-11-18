@@ -15,6 +15,7 @@ import io.zerkersec.hermitty.core.NetworkKind
 import io.zerkersec.hermitty.core.Osc52Policy
 import io.zerkersec.hermitty.core.PushRegistration
 import io.zerkersec.hermitty.core.PushState
+import io.zerkersec.hermitty.core.RelayPushInfo
 import io.zerkersec.hermitty.core.RenewReport
 import io.zerkersec.hermitty.core.RoutePref
 import io.zerkersec.hermitty.core.SessionSummary
@@ -97,6 +98,11 @@ class FakeCore : MobileCoreInterface {
     override suspend fun pushRegister(registration: PushRegistration) = call("pushRegister") {}
 
     override suspend fun pushUnregister() = call("pushUnregister") {}
+
+    override fun pushVapidKey(host: String): String? = call("pushVapidKey") { null }
+
+    override suspend fun relayPushInfo(): RelayPushInfo =
+        call("relayPushInfo") { RelayPushInfo(providers = null, vapidKey = null) }
 
     override suspend fun renewTickets(): RenewReport = call("renewTickets") { RenewReport(0u, 0u, 0u) }
 
@@ -219,6 +225,7 @@ class FakeCore : MobileCoreInterface {
             osc52 = Osc52Policy.ASK,
             pushEnabled = false,
             deviceName = "Pixel",
+            readNewOutput = false,
         )
 
         /** A scope and dispatcher that run every launch inline (no Android main thread here). */

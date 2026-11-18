@@ -15,7 +15,10 @@ data class GestureConfig(
     val doubleTapMs: Long,
     val doubleTapSlopPx: Float,
     val swipeMinPx: Float,
-    /** Radius of a drawn selection handle; its centre hangs this far below the anchor. */
+    /**
+     * Radius of a drawn selection handle; its centre sits this far outside the anchor (above
+     * the start anchor, below the end anchor: [GestureMachine.handleCentre]).
+     */
     val handleRadiusPx: Float,
     /** A touch this close to a handle's centre grabs it. */
     val handleHitPx: Float,
@@ -45,7 +48,11 @@ sealed interface Gesture {
     data object DragEnd : Gesture
 }
 
-/** Where the selection handles are anchored (from `on_selection`), or none. */
+/**
+ * Where the selection handles are anchored (from `on_selection`), or none: [start] is the left
+ * edge and top of the first selected cell, [end] the right edge and bottom of the last one
+ * (surface pixels, mobile.md 11.2).
+ */
 data class HandleAnchors(val start: Point, val end: Point)
 
 /**
@@ -82,7 +89,15 @@ class GestureMachine(private val config: GestureConfig) {
     var longPressDeadline: Long? = null
         private set
 
-    fun handleCentre(anchor: Point): Point = Point(anchor.x, anchor.y + config.handleRadiusPx)
+    /**
+     * Where a handle is drawn and grabbed: the start handle hangs above its anchor (the top of
+     * the first cell), the end handle below its anchor (the bottom of the last cell), so
+     * neither covers the selected text.
+     */
+    fun handleCentre(handle: SelectionHandle, anchor: Point): Point = when (handle) {
+        SelectionHandle.START -> Point(anchor.x, anchor.y - config.handleRadiusPx)
+        SelectionHandle.END -> Point(anchor.x, anchor.y + config.handleRadiusPx)
+    }
 
     fun down(id: Int, x: Float, y: Float, t: Long): List<Gesture> {
         pointers.clear()
@@ -231,8 +246,8 @@ class GestureMachine(private val config: GestureConfig) {
     }
 
     private fun grab(h: HandleAnchors, p: Point): Pair<SelectionHandle, Point>? {
-        val ds = dist(handleCentre(h.start), p)
-        val de = dist(handleCentre(h.end), p)
+        val ds = dist(handleCentre(SelectionHandle.START, h.start), p)
+        val de = dist(handleCentre(SelectionHandle.END, h.end), p)
         val best = if (de <= ds) SelectionHandle.END to h.end else SelectionHandle.START to h.start
         return if (minOf(ds, de) <= config.handleHitPx) best else null
     }

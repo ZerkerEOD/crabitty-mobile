@@ -189,6 +189,17 @@ class AgentsControllerTest {
     }
 
     @Test
+    fun resultsNameExactlyDecideOrPrompt() {
+        val c = opened(FakeChannel(sessionList = listOf(session("a"))))
+        opener.last.onResult("prompt", false, "Busy.")
+        assertEquals("The message was not delivered. Busy.", c.state.value.notice)
+        c.dismissNotice()
+        opener.last.onResult("prompt", true, "")
+        opener.last.onResult("other", false, "x")
+        assertNull(c.state.value.notice)
+    }
+
+    @Test
     fun requestsArriveCloseAndExpireInOrder() {
         val c = opened(FakeChannel(admin = true))
         opener.last.onPermission(request("late", expires = 50UL))
@@ -220,32 +231,48 @@ class AgentsControllerTest {
     }
 
     @Test
-    fun streamingRefreshesFromTheSnapshotAndIgnoresOtherSessions() {
+    fun streamingAppendsNewEntriesWithoutRereadingAndIgnoresOtherSessions() {
         val ch = FakeChannel(sessionList = listOf(session("a")))
+        ch.transcripts["a"] = listOf(entry(1UL), entry(2UL))
         val c = opened(ch)
         c.select("a")
-        ch.transcripts["a"] = listOf(entry(1UL), entry(2UL), entry(3UL))
+        assertEquals(1, ch.transcriptReads) // the snapshot, once, when the transcript opens
         opener.last.onTranscript("a", listOf(entry(3UL)), true)
+        opener.last.onTranscript("a", listOf(entry(4UL), entry(5UL)), true)
         val t = c.state.value.transcript!!
-        assertEquals(3, t.rows.size)
+        assertEquals(listOf(1UL, 2UL, 3UL, 4UL, 5UL), t.rows.map { it.timeMs })
         assertTrue(t.more)
-        val reads = ch.transcriptReads
+        assertEquals(1, ch.transcriptReads)
         opener.last.onTranscript("other", listOf(entry(9UL)), false)
-        assertEquals(reads, ch.transcriptReads)
-        assertEquals(3, c.state.value.transcript!!.rows.size)
+        assertEquals(5, c.state.value.transcript!!.rows.size)
+        assertEquals(1, ch.transcriptReads)
     }
 
     @Test
-    fun batchesAreMergedWhenTheCoreKeepsNoSnapshot() {
+    fun aFirstPageOverlappingTheSnapshotIsNotRepeated() {
+        val ch = FakeChannel(sessionList = listOf(session("a")))
+        ch.transcripts["a"] = listOf(entry(5UL), entry(6UL))
+        val c = opened(ch)
+        c.select("a")
+        opener.last.onTranscript("a", listOf(entry(5UL), entry(6UL), entry(7UL)), true)
+        assertEquals(listOf(5UL, 6UL, 7UL), c.state.value.transcript!!.rows.map { it.timeMs })
+    }
+
+    @Test
+    fun afterLoadMoreTheOlderPageGoesInFrontThenNewEntriesAppend() {
         val ch = FakeChannel(sessionList = listOf(session("a")))
         val c = opened(ch)
         c.select("a")
         opener.last.onTranscript("a", listOf(entry(5UL), entry(6UL)), true)
-        opener.last.onTranscript("a", listOf(entry(6UL), entry(7UL)), true)
+        c.loadOlder()
+        // The older page first, in its own callback; then newer output.
         opener.last.onTranscript("a", listOf(entry(1UL), entry(2UL)), false)
+        opener.last.onTranscript("a", listOf(entry(7UL)), false)
         val t = c.state.value.transcript!!
         assertEquals(listOf(1UL, 2UL, 5UL, 6UL, 7UL), t.rows.map { it.timeMs })
         assertFalse(t.more)
+        assertFalse(t.loadingOlder)
+        assertEquals(0, ch.transcriptReads - 1) // only the snapshot read on opening
     }
 
     @Test

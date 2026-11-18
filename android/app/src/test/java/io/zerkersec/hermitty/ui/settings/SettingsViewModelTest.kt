@@ -22,13 +22,45 @@ class SettingsViewModelTest {
     private val sync = MutableStateFlow<SyncInfo?>(null)
     private val applied = mutableListOf<Settings>()
     private val scope = FakeCore.inlineScope()
+    private var pushOff = 0
 
     @After
     fun tearDown() = scope.cancel()
 
     private fun model() = SettingsViewModel(
-        { core }, sync, onApplied = { applied += it }, scope = scope, work = Dispatchers.Unconfined,
+        { core }, sync, onApplied = { applied += it }, onPushOff = { pushOff++ }, scope = scope,
+        work = Dispatchers.Unconfined,
     )
+
+    @Test
+    fun notificationsOffClearsTheDeliveryOnceSaved() {
+        core.settingsValue = FakeCore.settings().copy(pushEnabled = true)
+        val vm = model()
+        vm.setPushEnabled(false)
+        assertFalse(core.settingsValue.pushEnabled)
+        assertEquals(1, pushOff)
+        // Turning it on asks for a delivery in the screen; nothing is unregistered.
+        vm.setPushEnabled(true)
+        assertEquals(1, pushOff)
+    }
+
+    @Test
+    fun notificationsOffRefusedKeepsTheDelivery() {
+        core.settingsValue = FakeCore.settings().copy(pushEnabled = true)
+        val vm = model()
+        core.failing["updateSettings"] = CoreException.Storage("Settings could not be saved.")
+        vm.setPushEnabled(false)
+        assertTrue(vm.state.value.settings!!.pushEnabled)
+        assertEquals(0, pushOff)
+    }
+
+    @Test
+    fun readNewOutputIsACoreSetting() {
+        val vm = model()
+        vm.setReadNewOutput(true)
+        assertTrue(core.settingsValue.readNewOutput)
+        assertTrue(applied.single().readNewOutput)
+    }
 
     @Test
     fun loadsEverythingButTheFingerprint() {

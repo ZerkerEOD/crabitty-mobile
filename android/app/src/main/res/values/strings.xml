@@ -68,6 +68,8 @@
     <string name="settings_cursor_block">Block cursor</string>
     <string name="settings_cursor_block_summary">Off shows a bar cursor</string>
     <string name="settings_key_row">Key row</string>
+    <string name="settings_read_new_output">Read new output</string>
+    <string name="settings_read_new_output_summary">TalkBack reads text as it appears in the terminal</string>
     <string name="settings_privacy">Privacy</string>
     <string name="settings_secure_screen">Hide content in the app switcher and screenshots</string>
     <string name="settings_app_lock">App lock</string>

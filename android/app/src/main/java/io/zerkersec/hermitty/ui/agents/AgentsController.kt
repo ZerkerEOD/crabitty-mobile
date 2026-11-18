@@ -20,10 +20,11 @@ import kotlinx.coroutines.launch
  * JVM unit tests. Every method is called on the UI thread; callbacks from the core arrive on
  * core threads and are moved to the UI thread through [post] before they touch [state].
  *
- * Transcript handling: `AgentsChannel::transcript` ("the transcript loaded so far") is the
- * source of truth; each `on_transcript` asks for one refresh from it, and a burst of callbacks
- * while a refresh is queued costs one refresh (streaming output). If the core delivers entries
- * only through the callback (the snapshot stays empty), the batches are merged instead.
+ * Transcript handling (mobile.md 11.2): opening a transcript reads `AgentsChannel::transcript`
+ * ("the transcript loaded so far") once. After that `on_transcript` carries only entries not
+ * delivered before, oldest first: they are appended ([appendNew]). After `load_more` the older
+ * page arrives first, in a callback of its own: it goes in front ([prependOlder]). A burst of
+ * callbacks while one hand-over to the UI thread is queued costs one update (streaming).
  *
  * Stale callbacks: every open gets a generation number; callbacks of an older channel (one
  * closed or replaced by a reconnect) are dropped.
@@ -47,8 +48,8 @@ class AgentsController(
     /** The agent session a deep link asked for, until the session list shows it or not. */
     private var focusRequest: String? = link?.agentSession
 
-    /** Raw entries of the open transcript, used only when the snapshot is empty. */
-    private var mergedEntries: List<TranscriptEntry> = emptyList()
+    /** Entries of the open transcript, oldest first (at most [MAX_ROWS]). */
+    private var held: List<TranscriptEntry> = emptyList()
 
     /** Tool names of requests, kept to word their outcome after they leave [state]. */
     private val toolOf = HashMap<String, String>()
@@ -145,7 +146,7 @@ class AgentsController(
         if (previous == agentSession) return
         val ch = channel
         if (previous != null && ch != null) runCatching { ch.unsubscribe(previous) }
-        mergedEntries = emptyList()
+        held = emptyList()
         update {
             it.copy(
                 selected = agentSession,
@@ -162,13 +163,18 @@ class AgentsController(
     fun deselect() {
         val previous = _state.value.selected ?: return
         channel?.let { ch -> runCatching { ch.unsubscribe(previous) } }
-        mergedEntries = emptyList()
+        held = emptyList()
         update { it.copy(selected = null, transcript = null, expanded = emptySet(), draft = "", promptSending = false) }
     }
 
+    /** Subscribes and reads the transcript loaded so far, once; later entries come as batches. */
     private fun follow(ch: AgentsChannelInterface, agentSession: String) {
         runCatching { ch.subscribe(agentSession) }
-        refreshTranscript(agentSession, batches = emptyList(), more = null)
+        val snapshot = runCatching { ch.transcript(agentSession) }.getOrDefault(emptyList())
+        // A reconnect re-reads: the new channel's snapshot replaces what was held, unless it is
+        // empty (the entries then arrive as batches and are merged with what is shown).
+        if (snapshot.isNotEmpty()) held = appendNew(emptyList(), snapshot)
+        showHeld(agentSession, more = null, olderArrived = false)
     }
 
     /** Asks for older entries (pagination, 5.6 "large transcripts"). */
@@ -205,23 +211,26 @@ class AgentsController(
                 val selected = _state.value.selected ?: return@post
                 val mine = drained.filter { it.gen == generation && it.agentSession == selected }
                 if (mine.isEmpty()) return@post
-                refreshTranscript(selected, mine.map { it.entries }, mine.last().more)
+                var waitingOlder = _state.value.transcript?.loadingOlder == true
+                var olderArrived = false
+                for (b in mine) {
+                    if (waitingOlder || isOlderPage(held, b.entries)) {
+                        // The first callback after load_more is the older page (11.2).
+                        held = prependOlder(held, b.entries)
+                        if (waitingOlder) olderArrived = true
+                        waitingOlder = false
+                    } else {
+                        held = appendNew(held, b.entries)
+                    }
+                }
+                showHeld(selected, mine.last().more, olderArrived)
             }
         }
     }
 
-    private fun refreshTranscript(agentSession: String, batches: List<List<TranscriptEntry>>, more: Boolean?) {
-        val ch = channel ?: return
-        val snapshot = runCatching { ch.transcript(agentSession) }.getOrDefault(emptyList())
-        val entries = if (snapshot.isNotEmpty()) {
-            mergedEntries = emptyList()
-            snapshot
-        } else {
-            var merged = mergedEntries
-            for (b in batches) merged = mergeEntries(merged, b)
-            mergedEntries = merged
-            merged
-        }
+    /** Shows [held] as the open transcript's rows. */
+    private fun showHeld(agentSession: String, more: Boolean?, olderArrived: Boolean) {
+        val entries = held
         update {
             val old = it.transcript
             if (it.selected != agentSession) return@update it
@@ -229,9 +238,9 @@ class AgentsController(
                 transcript = TranscriptView(
                     agentSession = agentSession,
                     rows = buildRows(entries),
-                    more = more ?: old?.more ?: false,
-                    // A refresh that came with news ends a "loading older" wait.
-                    loadingOlder = if (more == null) old?.loadingOlder ?: false else false,
+                    // The phone keeps MAX_ROWS entries: with that many held, it asks for no more.
+                    more = entries.size < MAX_ROWS && (more ?: old?.more ?: false),
+                    loadingOlder = (old?.loadingOlder ?: false) && !olderArrived,
                 ),
             )
         }
@@ -306,13 +315,15 @@ class AgentsController(
 
     // ---------------------------------------------------------------- results and closing
 
+    /** `on_result`: `op` is exactly "decide" or "prompt" (11.2); anything else is ignored. */
     private fun result(op: String, ok: Boolean, message: String) {
         if (ok) return
+        val notice = AgentsText.operationFailed(op, message) ?: return
         update {
             it.copy(
-                notice = AgentsText.operationFailed(op, message),
+                notice = notice,
                 // The failed answer does not say which request: let the user try again.
-                deciding = if (op == "decide") emptySet() else it.deciding,
+                deciding = if (op == AgentsText.OP_DECIDE) emptySet() else it.deciding,
             )
         }
     }

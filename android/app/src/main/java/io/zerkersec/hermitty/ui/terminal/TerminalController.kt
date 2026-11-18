@@ -14,7 +14,6 @@ import io.zerkersec.hermitty.core.LayoutSummary
 import io.zerkersec.hermitty.core.LinkInfo
 import io.zerkersec.hermitty.core.MobileCoreInterface
 import io.zerkersec.hermitty.core.Modifiers
-import io.zerkersec.hermitty.core.Osc52Policy
 import io.zerkersec.hermitty.core.PasteOutcome
 import io.zerkersec.hermitty.core.PromptInfo
 import io.zerkersec.hermitty.core.Rect
@@ -46,10 +45,12 @@ interface TerminalCoreAccess {
     fun keyRow(): List<KeyRowItem>
     fun fontSize(): Float
     fun saveFontSize(points: Float)
-    fun osc52(): Osc52Policy
     fun secureScreen(): Boolean
     fun clipboardClear(): Boolean
     fun lastView(): LastView?
+
+    /** "Read new output" (14.4; `Settings.readNewOutput`, off by default). */
+    fun readNewOutput(): Boolean
 }
 
 /** [TerminalCoreAccess] over the generated `MobileCore`. Reads never throw; a failed read gives the default. */
@@ -60,10 +61,10 @@ class MobileCoreAccess(private val core: MobileCoreInterface) : TerminalCoreAcce
     override fun role(host: String): DeviceRole? = runCatching { core.host(host)?.role }.getOrNull()
     override fun keyRow(): List<KeyRowItem> = KeyRow.itemsOrDefault(runCatching { core.settings().keyRow }.getOrNull())
     override fun fontSize(): Float = runCatching { core.settings().fontSize }.getOrNull()?.let(FontSize::clamp) ?: FontSize.DEFAULT
-    override fun osc52(): Osc52Policy = runCatching { core.settings().osc52 }.getOrNull() ?: Osc52Policy.ASK
     override fun secureScreen(): Boolean = runCatching { core.settings().secureScreen }.getOrNull() ?: true
     override fun clipboardClear(): Boolean = runCatching { core.settings().clipboardClear }.getOrNull() ?: true
     override fun lastView(): LastView? = runCatching { core.lastView() }.getOrNull()
+    override fun readNewOutput(): Boolean = runCatching { core.settings().readNewOutput }.getOrNull() ?: false
 
     /** Persists the font size per device (5.5); may throw `CoreException`. */
     override fun saveFontSize(points: Float) {
@@ -133,6 +134,10 @@ data class TerminalUiState(
     val fontSize: Float = FontSize.DEFAULT,
     val secure: Boolean = true,
     val clipboardClear: Boolean = true,
+    /** "Read new output" (14.4): the screen polls [TerminalController.announceTick] once a second. */
+    val readNewOutput: Boolean = false,
+    /** The latest new output for TalkBack (a polite live region); null when nothing to say. */
+    val announcement: String? = null,
 )
 
 /** One-shot requests to the screen (platform objects the controller does not own). */
@@ -189,7 +194,7 @@ class TerminalController(
         _state.update {
             it.copy(
                 keyRow = core.keyRow(), fontSize = core.fontSize(), secure = core.secureScreen(),
-                clipboardClear = core.clipboardClear(),
+                clipboardClear = core.clipboardClear(), readNewOutput = core.readNewOutput(),
             )
         }
         attach(args.target, null)
@@ -199,6 +204,7 @@ class TerminalController(
 
     private fun attach(target: AttachTarget, focusPane: ULong?) {
         val gen = ++generation
+        announced = null
         val role = core.role(args.host)
         val readOnly = role == DeviceRole.READ_ONLY
         _state.update {
@@ -286,6 +292,12 @@ class TerminalController(
     fun onForeground() {
         foreground = true
         if (closed) return
+        // The switch lives in Settings: pick up a change made there while this screen was away.
+        val read = core.readNewOutput()
+        if (read != _state.value.readNewOutput) {
+            announced = null
+            _state.update { it.copy(readNewOutput = read, announcement = null) }
+        }
         val st = _state.value
         if (st.phase == TerminalPhase.Attached && st.conn == ConnState.Detached) reattach()
     }
@@ -293,6 +305,7 @@ class TerminalController(
     /** ON_STOP of the screen; the core runs the grace timer itself (`MobileCore.on_background`). */
     fun onBackground() {
         foreground = false
+        announced = null // back on screen, the baseline is taken afresh (no read-out of a backlog)
         ctrl.reset()
         alt.reset()
         _state.update { it.copy(ctrl = ctrl.state, alt = alt.state) }
@@ -377,15 +390,17 @@ class TerminalController(
         _effects.tryEmit(TerminalEffect.HideKeyboard)
     }
 
+    /**
+     * A program wrote the clipboard (OSC 52). The core applies the policy (11.2): it calls this
+     * only under Allow (`allowed`: write at once, answer nothing) and Ask (ask the user, then
+     * answer `allow_clipboard`); under Never nothing arrives.
+     */
     private fun clipboardRequested(request: ClipboardRequest) {
-        val s = session ?: return
-        when (core.osc52()) {
-            Osc52Policy.ALLOW -> {
-                _effects.tryEmit(TerminalEffect.Copy(request.text))
-                guarded(Unit) { s.allowClipboard(true) }
-            }
-            Osc52Policy.NEVER -> guarded(Unit) { s.allowClipboard(false) }
-            Osc52Policy.ASK -> _state.update { it.copy(clipboardRequest = request) }
+        if (session == null) return
+        if (request.allowed) {
+            _effects.tryEmit(TerminalEffect.Copy(request.text))
+        } else {
+            _state.update { it.copy(clipboardRequest = request) }
         }
     }
 
@@ -640,6 +655,34 @@ class TerminalController(
     fun focusPane(pane: ULong) {
         session?.let { s -> guarded(Unit) { s.focusPane(pane) } }
         openPicker(false)
+    }
+
+    // ------------------------------------------------------------------ read new output (14.4)
+
+    /** The visible text at the last [announceTick]; null before the first one. */
+    private var announced: String? = null
+
+    /**
+     * Called by the screen once a second while "Read new output" is on: what appeared since the
+     * last call becomes [TerminalUiState.announcement] (at most one announcement a second). The
+     * first call only takes the baseline: the screen is not read out on arrival.
+     */
+    fun announceTick() {
+        val s = session ?: return
+        if (closed || !foreground || !_state.value.readNewOutput) return
+        if (_state.value.phase != TerminalPhase.Attached) return
+        val now = try {
+            s.visibleText()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return // a failed read is not worth a notice every second
+        }
+        val before = announced
+        announced = now
+        if (before == null) return
+        val fresh = OutputDiff.newText(before, now)
+        if (fresh.isNotEmpty()) _state.update { it.copy(announcement = fresh) }
     }
 
     // ------------------------------------------------------------------ misc

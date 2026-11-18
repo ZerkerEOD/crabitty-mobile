@@ -7,6 +7,7 @@ import io.zerkersec.hermitty.core.CoreLibrary
 import io.zerkersec.hermitty.core.MobileCore
 import io.zerkersec.hermitty.core.PushProvider
 import io.zerkersec.hermitty.core.PushRegistration
+import io.zerkersec.hermitty.core.RelayPushInfo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,8 +44,8 @@ sealed class DeliveryOption {
 data class PushStatus(
     val state: RegState,
     /**
-     * True when the user's relay answered `GET /v1/push/providers` without the chosen
-     * provider (hosts on other relays may still deliver); null when unknown.
+     * True when the user's relay lists its push providers (`MobileCore.relayPushInfo`) without
+     * the chosen one (hosts on other relays may still deliver); null when unknown.
      */
     val relayLacksProvider: Boolean?,
 )
@@ -75,7 +76,6 @@ class PushController private constructor(private val app: Context) {
     private val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val connector = UnifiedPushConnector(app)
     private val notifier = PushNotifier(app)
-    private val probe = RelayPushProbe()
 
     /** Confined to [actor]. */
     private var state: RegState? = null
@@ -98,6 +98,22 @@ class PushController private constructor(private val app: Context) {
         relayLacks = null
         dispatch(RegEvent.Choose(delivery))
         checkRelay(delivery)
+    }
+
+    /**
+     * Settings > Notifications turned off (5.8): clears the delivery choice (letting go of the
+     * Firebase token or the UnifiedPush registration) and removes the push registration from
+     * the relay and the hosts through `MobileCore.pushUnregister`, also when no delivery was
+     * chosen (a registration left by an earlier install or a failed unregister goes too).
+     */
+    fun turnOff() {
+        relayLacks = null
+        scope.launch(actor) {
+            val wasOff = load() is RegState.Off
+            handle(RegEvent.Choose(Delivery.None))
+            // Choose(None) from a delivery already unregisters; from Off it has nothing to do.
+            if (wasOff) run(RegEffect.CoreUnregister)
+        }
     }
 
     /** "Try again" in settings. */
@@ -218,7 +234,7 @@ class PushController private constructor(private val app: Context) {
                     dispatch(RegEvent.DistributorMissing)
                     return@launch
                 }
-                val vapid = relayUrl()?.let { probe.vapid(it) }
+                val vapid = relayInfo()?.let { vapidOf(it) }
                 connector.register(effect.distributor, effect.connectorToken, vapid)
             }
             is RegEffect.UpUnregister -> connector.unregister(effect.distributor, effect.connectorToken)
@@ -263,12 +279,11 @@ class PushController private constructor(private val app: Context) {
     private fun checkRelay(delivery: Delivery) {
         val wanted = when (delivery) {
             Delivery.None -> return
-            Delivery.Fcm -> RelayPushProbe.PROVIDER_FCM
-            is Delivery.UnifiedPush -> RelayPushProbe.PROVIDER_WEBPUSH
+            Delivery.Fcm -> PROVIDER_FCM
+            is Delivery.UnifiedPush -> PROVIDER_WEBPUSH
         }
         scope.launch {
-            val providers = relayUrl()?.let { probe.providers(it) }
-            relayLacks = providers?.let { wanted !in it }
+            relayLacks = relayInfo()?.let { lacksProvider(it, wanted) }
             withContext(actor) { publish() }
         }
     }
@@ -282,14 +297,42 @@ class PushController private constructor(private val app: Context) {
         null
     }
 
-    private fun relayUrl(): String? = try {
-        core()?.settings()?.relayUrlRedacted
-    } catch (_: Exception) {
-        null
+    /**
+     * The user's relay's push routes, read by the core over its verified HTTPS (11.2
+     * `relay_push_info`); null when the core is missing, no relay is set or the relay does not
+     * answer. Advisory only: a failure never blocks a registration.
+     */
+    private suspend fun relayInfo(): RelayPushInfo? {
+        val core = core() ?: return null
+        return try {
+            core.relayPushInfo()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
     }
 
     companion object {
         private const val PREFS = "push.registration"
+
+        /** Wire names of the relay's providers (18.5), as `RelayPushInfo.providers` lists them. */
+        const val PROVIDER_FCM = "fcm"
+        const val PROVIDER_WEBPUSH = "webpush"
+
+        /**
+         * Whether the relay's provider list leaves out [wanted]; null when the relay did not
+         * say (`providers` null: it predates the route and may still accept a registration).
+         */
+        fun lacksProvider(info: RelayPushInfo, wanted: String): Boolean? =
+            info.providers?.let { wanted !in it }
+
+        /**
+         * The relay's VAPID key for a UnifiedPush distributor when it is an uncompressed P-256
+         * point (base64url of 65 bytes); null otherwise.
+         */
+        fun vapidOf(info: RelayPushInfo): String? =
+            info.vapidKey?.takeIf { WebPushToken.p256dhAcceptable(it) }
 
         /** Key store entry of the UnifiedPush connector token (next to the core's `webpush-*` entries, 6.2). */
         val KEY_SERVICE = Brand.APP_ID + ".push"
