@@ -65,6 +65,7 @@ import io.zerkersec.hermitty.core.TranscriptKind
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.delay
+import io.zerkersec.hermitty.ui.app.SecureWhileShown
 
 /** The app's dark palette (mobile.md 5.1) from the brand constants. */
 private object Palette {

@@ -23,6 +23,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.zerkersec.hermitty.ui.app.SecureWhileShown
 
 /**
  * Pairing by short code (mobile.md 5.3 item 3, 15.2 P8): the host address and the 33-symbol
@@ -32,7 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
  */
 @Composable
 fun PairShortCodeScreen(vm: PairViewModel, nav: PairNavigation) {
-    SecureWindow()
+    SecureWhileShown(true)
     val state by vm.shortCode.state.collectAsStateWithLifecycle()
     var address by remember { mutableStateOf("") }
     // Not rememberSaveable: the code must not reach the saved instance state.

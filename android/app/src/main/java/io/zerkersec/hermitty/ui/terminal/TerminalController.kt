@@ -251,7 +251,7 @@ class TerminalController(
         val (target, pane) = when {
             last != null && last.host == args.host && (args.isNew || last.session == args.session) ->
                 AttachTarget.Existing(last.session) to (last.pane ?: focusedPane())
-            !args.isNew -> AttachTarget.Existing(args.session) to focusedPane()
+            args.session != null -> AttachTarget.Existing(args.session) to focusedPane()
             else -> {
                 _state.update { it.copy(phase = TerminalPhase.Failed(TerminalText.SESSION_GONE, canRetry = false)) }
                 return

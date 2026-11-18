@@ -39,6 +39,8 @@ class HostsViewModel(
     hostsChanged: Flow<Unit> = AppCore.hostsChanged,
     alerts: Flow<HostAlertEvent> = AppCore.alerts,
     private val now: () -> Long = System::currentTimeMillis,
+    /** A host was forgotten (the ticket renewal follows the hosts, 7.4). */
+    private val onHostsEdited: () -> Unit = AppCore::hostsEdited,
     scope: CoroutineScope? = null,
     work: CoroutineDispatcher = defaultWork,
 ) : CoreViewModel(core, scope, work) {
@@ -92,7 +94,10 @@ class HostsViewModel(
             val r = attempt { it.forgetHost(id, tellHost) }
             mutable.update { it.copy(forgetting = null) }
             when (r) {
-                is Outcome.Ok -> reload()
+                is Outcome.Ok -> {
+                    onHostsEdited()
+                    reload()
+                }
                 is Outcome.Failed -> mutable.update { it.copy(message = r.message) }
             }
         }

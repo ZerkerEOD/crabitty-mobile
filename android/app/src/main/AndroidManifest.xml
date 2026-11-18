@@ -29,18 +29,27 @@
         android:name="android.hardware.camera.any"
         android:required="false" />
 
+    <!-- Package visibility (Android 11+): find installed UnifiedPush distributors (mobile.md 8.4). -->
+    <queries>
+        <intent>
+            <action android:name="org.unifiedpush.android.distributor.REGISTER" />
+        </intent>
+    </queries>
+
     <application
+        android:name=".ui.app.PhoneApplication"
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+        android:theme="@style/Theme.App"
         tools:targetApi="35">
 
         <activity
             android:name=".ui.app.MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -53,9 +62,11 @@
             tools:node="remove" />
 
         <!--
-          Placeholder (ANDPUSH, mobile.md 8.4): the UnifiedPush connector receiver, both
-          flavours. Uncomment when the class exists. The distributor's broadcasts carry the
-          actions below (from the published UnifiedPush Android specification; Unverified, O14).
+          The UnifiedPush connector receiver, both flavours (mobile.md 8.4; ANDPUSH). Exported:
+          the distributor is another app. Every broadcast is matched against the current
+          connector token and dropped otherwise. The actions are from the published UnifiedPush
+          Android specification (Unverified against a real distributor, O14).
+        -->
         <receiver
             android:name=".platform.push.UnifiedPushReceiver"
             android:exported="true">
@@ -66,6 +77,5 @@
                 <action android:name="org.unifiedpush.android.connector.REGISTRATION_FAILED" />
             </intent-filter>
         </receiver>
-        -->
     </application>
 </manifest>

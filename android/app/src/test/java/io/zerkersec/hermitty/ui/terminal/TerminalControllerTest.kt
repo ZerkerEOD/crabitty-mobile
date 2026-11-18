@@ -138,7 +138,8 @@ class TerminalControllerTest {
     private val effects = mutableListOf<TerminalEffect>()
     private var now = 0L
 
-    private fun controller(session: String = "ab12"): TerminalController {
+    /** [session] null: a new session. */
+    private fun controller(session: String? = "ab12"): TerminalController {
         val c = TerminalController(TerminalArgs(host, session), core, scope, post = { it() }, clock = { now })
         scope.launch { c.effects.collect { effects += it } }
         c.start()
@@ -175,7 +176,7 @@ class TerminalControllerTest {
 
     @Test
     fun newSessionTarget() {
-        controller(TerminalArgs.NEW_SESSION)
+        controller(null)
         assertEquals(AttachTarget.New(null), core.attaches.single().first.target)
     }
 
@@ -476,7 +477,7 @@ class TerminalControllerTest {
 
     @Test
     fun newSessionWithoutLastViewCannotBeReopened() {
-        val c = controller(TerminalArgs.NEW_SESSION)
+        val c = controller(null)
         events.onState(ConnState.Detached)
         c.retry()
         val phase = c.state.value.phase

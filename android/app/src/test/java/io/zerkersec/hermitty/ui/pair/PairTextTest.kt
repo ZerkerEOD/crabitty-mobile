@@ -1,5 +1,6 @@
 package io.zerkersec.hermitty.ui.pair
 
+import io.zerkersec.hermitty.core.CoreException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -32,10 +33,10 @@ class PairTextTest {
 
     @Test
     fun bindingMessagesLoseTheirFieldPrefix() {
-        assertEquals("invitation expired", ErrorText.fieldText("message=invitation expired", "x"))
-        assertEquals("plain text", ErrorText.fieldText("plain text", "x"))
-        assertEquals("x", ErrorText.fieldText("message=", "x"))
-        assertEquals("x", ErrorText.fieldText(null, "x"))
+        assertEquals("invitation expired", ErrorText.detailText(CoreException.Expired(" invitation expired "), "x"))
+        assertEquals("x", ErrorText.detailText(CoreException.Expired(""), "x"))
+        assertEquals("x", ErrorText.detailText(CoreException.NotImplemented(), "x"))
+        assertEquals("x", ErrorText.detailText(RuntimeException("detail=secret"), "x"))
         assertEquals("Host unreachable.", ErrorText.sentence("host unreachable"))
         assertEquals("Done!", ErrorText.sentence("Done!"))
         assertEquals(ErrorText.UNEXPECTED, ErrorText.sentence("  "))

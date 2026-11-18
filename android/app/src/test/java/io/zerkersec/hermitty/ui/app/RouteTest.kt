@@ -19,6 +19,7 @@ class RouteTest {
     fun builtPathsFillEveryArgument() {
         val built = listOf(
             Route.Sessions.of(host),
+            Route.Sessions.of(host, "build logs"),
             Route.Terminal.of(host, "ab12"),
             Route.TerminalNew.of(host, null),
             Route.TerminalNew.of(host, "build logs"),
@@ -45,16 +46,5 @@ class RouteTest {
     fun splashOnlyUntilSeen() {
         assertEquals(Route.Splash, Route.start(splashSeen = false))
         assertEquals(Route.Hosts, Route.start(splashSeen = true))
-    }
-
-    @Test
-    fun secureOnlyOnTerminalAndAgentsWhileSettingOn() {
-        assertTrue(SecurePolicy.secureWindow(Route.Terminal.pattern, true))
-        assertTrue(SecurePolicy.secureWindow(Route.TerminalNew.pattern, true))
-        assertTrue(SecurePolicy.secureWindow(Route.Agents.pattern, true))
-        assertFalse(SecurePolicy.secureWindow(Route.Terminal.pattern, false))
-        assertFalse(SecurePolicy.secureWindow(Route.Hosts.pattern, true))
-        assertFalse(SecurePolicy.secureWindow(Route.Settings.pattern, true))
-        assertFalse(SecurePolicy.secureWindow(null, true))
     }
 }

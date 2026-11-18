@@ -5,6 +5,7 @@ import io.zerkersec.hermitty.core.AgentsEvents
 import io.zerkersec.hermitty.core.CoreLibrary
 import io.zerkersec.hermitty.core.Disposable
 import io.zerkersec.hermitty.core.MobileCoreInterface
+import io.zerkersec.hermitty.ui.app.closeAgentsChannel
 
 /**
  * The seams of the agents screens (mobile.md 5.6, 9). The view model talks to the core only
@@ -38,6 +39,6 @@ class CoreAgentsOpener(private val core: MobileCoreInterface) : AgentsOpener {
  * on teardown paths where an error has nobody to show it to.
  */
 internal fun releaseChannel(channel: AgentsChannelInterface) {
-    runCatching { channel.close() }
+    runCatching { closeAgentsChannel(channel) }
     if (channel is Disposable) runCatching { channel.destroy() }
 }

@@ -24,6 +24,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.zerkersec.hermitty.ui.app.SecureWhileShown
 
 /**
  * Pairing by pasted text (mobile.md 5.3 item 2): the invitation URI from another device or a
@@ -32,7 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
  */
 @Composable
 fun PairPasteScreen(vm: PairViewModel, nav: PairNavigation) {
-    SecureWindow()
+    SecureWhileShown(true)
     val context = LocalContext.current
     val state by vm.invitation.state.collectAsStateWithLifecycle()
     // Not rememberSaveable: the text must not reach the saved instance state.

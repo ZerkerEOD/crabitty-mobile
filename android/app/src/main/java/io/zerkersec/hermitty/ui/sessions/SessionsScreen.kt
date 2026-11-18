@@ -68,13 +68,22 @@ fun SessionsScreen(
     host: String,
     onOpen: (String) -> Unit,
     onBack: () -> Unit,
+    openName: String? = null,
     viewModel: SessionsViewModel = viewModel(key = "sessions-$host") { SessionsViewModel(host) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var newDialog by remember { mutableStateOf(false) }
+    // A notification named a session (5.7): open it once, when the first read finished and
+    // it still exists; otherwise stay on the list.
+    var openPending by rememberSaveable(openName) { mutableStateOf(openName != null) }
 
     LaunchedEffect(state.gone) { if (state.gone) onBack() }
+    LaunchedEffect(openPending, state.loading, state.sessions) {
+        if (!openPending || state.loading) return@LaunchedEffect
+        openPending = false
+        sessionNamed(state.sessions, openName)?.let { onOpen(Route.Terminal.of(host, it.id)) }
+    }
     LaunchedEffect(state.message) {
         state.message?.let {
             snackbar.showSnackbar(it)
@@ -238,3 +247,7 @@ private fun NewSessionDialog(onDismiss: () -> Unit, onCreate: (String?) -> Unit)
         },
     )
 }
+
+/** The session a notification named (5.7: the push carries the name, not the id). Pure. */
+internal fun sessionNamed(rows: List<SessionRow>, name: String?): SessionRow? =
+    if (name.isNullOrEmpty()) null else rows.firstOrNull { it.name == name }

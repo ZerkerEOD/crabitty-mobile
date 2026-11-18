@@ -1,6 +1,5 @@
 package io.zerkersec.hermitty.platform.push
 
-import io.zerkersec.hermitty.ui.app.Route
 
 /**
  * What a notification shows, decided without Android classes (tested on the JVM); the
@@ -49,28 +48,29 @@ data class DeepLinkTarget(
     val sessionName: String?,
     /** Open the Agents screen instead of the session list (kinds starting with `plugin:agents/`). */
     val agents: Boolean,
+    /** An agents permission request (`plugin:agents/permission`): the Agents screen shows requests first. */
+    val permission: Boolean = false,
 ) {
-    /** The navigation route of [Route] this target opens. */
-    val route: String
-        get() = if (agents) Route.Agents.of(host) else Route.Sessions.of(host)
-
     companion object {
         private const val MAX_SESSION_NAME = 256
 
         /** Kinds that open the Agents screen. */
         fun isAgentsKind(kind: String) = kind.startsWith("plugin:agents/")
 
+        /** The kind of an agents permission request. */
+        fun isPermissionKind(kind: String) = kind == "plugin:agents/permission"
+
         /**
          * Validates values read back from an intent. The main activity is exported (it is the
          * launcher), so its extras may come from any app: the host must be 32 lowercase hex
          * digits and the session name short and free of control characters.
          */
-        fun fromExtras(host: String?, sessionName: String?, agents: Boolean): DeepLinkTarget? {
+        fun fromExtras(host: String?, sessionName: String?, agents: Boolean, permission: Boolean = false): DeepLinkTarget? {
             if (host == null || !hostIdOk(host)) return null
             val name = sessionName?.takeIf {
                 it.isNotEmpty() && it.length <= MAX_SESSION_NAME && it.none { c -> c < ' ' || c == '\u007F' }
             }
-            return DeepLinkTarget(host, name, agents)
+            return DeepLinkTarget(host, name, agents, permission = agents && permission)
         }
 
         fun hostIdOk(host: String) = host.length == 32 && host.all { it in '0'..'9' || it in 'a'..'f' }
@@ -117,7 +117,12 @@ data class NotificationPlan(
                 publicTitle = texts.publicTitle,
                 detailsOnLockScreen = detailsOnLockScreen,
                 whenMs = content.atMs,
-                target = DeepLinkTarget.fromExtras(content.host, session, DeepLinkTarget.isAgentsKind(content.kind)),
+                target = DeepLinkTarget.fromExtras(
+                    content.host,
+                    session,
+                    DeepLinkTarget.isAgentsKind(content.kind),
+                    DeepLinkTarget.isPermissionKind(content.kind),
+                ),
             )
         }
 

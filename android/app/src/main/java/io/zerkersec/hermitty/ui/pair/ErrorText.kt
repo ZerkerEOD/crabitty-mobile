@@ -1,5 +1,7 @@
 package io.zerkersec.hermitty.ui.pair
 
+import io.zerkersec.hermitty.ui.app.errorDetail
+
 /**
  * Plain sentences for failures (mobile.md 5.3 item 4; SHELL-RULES: every binding call can fail,
  * the user sees a sentence). The core's own message is shown where its error carries one (it is
@@ -15,17 +17,11 @@ object ErrorText {
     const val NOT_A_PAIRING_CODE = "This is not a pairing code."
 
     /**
-     * The text of an error message as the generated bindings expose it. UniFFI's Kotlin error
-     * classes render `Throwable.message` as `field=value` (`message=...`, `host=...`); the
-     * prefix is removed so the sentence reads plainly. A message that is blank after that gives
-     * [fallback].
+     * The core's own sentence carried by an error ([errorDetail]); [fallback] when the error
+     * carries none or it is blank.
      */
-    fun fieldText(raw: String?, fallback: String): String {
-        val s = raw?.trim().orEmpty()
-        val m = FIELD_PREFIX.find(s)
-        val text = if (m != null) s.substring(m.range.last + 1).trim() else s
-        return text.ifEmpty { fallback }
-    }
+    fun detailText(e: Throwable, fallback: String): String =
+        errorDetail(e)?.trim()?.ifEmpty { null } ?: fallback
 
     /** Ends [s] with a full stop unless it already ends with punctuation. */
     fun sentence(s: String): String {
@@ -34,6 +30,4 @@ object ErrorText {
         val first = t.substring(0, 1).uppercase() + t.substring(1)
         return if (first.last() in ".!?") first else "$first."
     }
-
-    private val FIELD_PREFIX = Regex("^[a-z_]+=")
 }

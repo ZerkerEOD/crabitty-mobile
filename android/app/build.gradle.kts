@@ -66,6 +66,14 @@ android {
         compose = o6
     }
 
+    sourceSets {
+        getByName("main") {
+            // The bundled terminal font (assets/fonts, OFL-1.1), copied to the core's fonts_dir
+            // at start (ANDAPP's BundledFonts); assets/splash once O9 lands.
+            assets.srcDir("../../assets")
+        }
+    }
+
     packaging {
         jniLibs {
             useLegacyPackaging = false

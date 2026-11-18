@@ -68,17 +68,8 @@ fun userMessage(e: Throwable): String = when (e) {
     else -> "Something went wrong."
 }
 
-/**
- * The core's message of a [CoreException] variant. The generated bindings expose it through
- * `Throwable.message` as `message=<text>` (UniFFI's rendering of a variant field); the field
- * name prefix is removed so only the core's sentence remains.
- */
-internal fun coreText(e: Throwable): String {
-    val raw = e.message ?: return ""
-    return FIELD_PREFIX.find(raw)?.let { raw.substring(it.range.last + 1) } ?: raw
-}
-
-private val FIELD_PREFIX = Regex("^[a-zA-Z_][a-zA-Z0-9_]*=")
+/** The core's sentence of a [CoreException] variant ([errorDetail]); empty when it has none. */
+internal fun coreText(e: Throwable): String = errorDetail(e).orEmpty()
 
 private fun sentence(text: String, fallback: String): String {
     val t = text.trim()

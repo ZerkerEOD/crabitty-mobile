@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Push texts (mobile.md 5.7, 5.8, 8.3), owned by ANDPUSH. The same file is in src/play/res and
-  src/foss/res (each build has exactly one flavour); keep both copies identical.
+  Push texts (mobile.md 5.7, 5.8, 8.3), ANDPUSH's, shared by both flavours.
 -->
 <resources>
     <string name="push_channel_alerts">Alerts</string>
@@ -11,6 +10,7 @@
     <string name="push_public_title">Activity on a host</string>
     <string name="push_generic_headline">Host event</string>
 
+    <string name="push_delivery_title">Delivered through</string>
     <string name="push_delivery_off">None</string>
     <string name="push_delivery_firebase">Firebase</string>
     <string name="push_delivery_firebase_unavailable">Firebase (not set up in this build)</string>

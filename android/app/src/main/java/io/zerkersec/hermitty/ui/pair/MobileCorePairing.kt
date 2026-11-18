@@ -9,15 +9,19 @@ import io.zerkersec.hermitty.core.MobileCoreInterface
 import io.zerkersec.hermitty.core.PairInputKind
 import io.zerkersec.hermitty.core.PairPreview
 import io.zerkersec.hermitty.core.parsePairInput
+import io.zerkersec.hermitty.ui.app.CoreUnavailableException
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * [PairingCore] over the generated bindings (mobile.md 11.2). [core] is the app's one
- * `MobileCore` (ANDAPP creates it). Every `CoreException` becomes a [PairFailure] with a plain
- * sentence ([sentenceOf]); the W0 stubs' `NotImplemented` reads "not available yet", so the
- * screens stay usable before the core is filled in.
+ * [PairingCore] over the generated bindings (mobile.md 11.2). [core] gives the app's one
+ * `MobileCore`, started on first use by the app (`AppCore`), off the main thread. Every
+ * `CoreException` becomes a [PairFailure] with a plain sentence ([sentenceOf]), and a core that
+ * cannot start one with the app's sentence; the W0 stubs' `NotImplemented` reads "not
+ * available yet", so the screens stay usable before the core is filled in.
  */
-class MobileCorePairing(private val core: MobileCoreInterface) : PairingCore {
+class MobileCorePairing(private val core: suspend () -> MobileCoreInterface) : PairingCore {
+    constructor(core: MobileCoreInterface) : this({ core })
+
     override fun parse(text: String): PairInput {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return PairInput.NotPairing
@@ -37,24 +41,26 @@ class MobileCorePairing(private val core: MobileCoreInterface) : PairingCore {
         }
     }
 
-    override suspend fun pair(uri: String): PairedHost = call { core.pair(uri).toPaired() }
+    override suspend fun pair(uri: String): PairedHost = call { it.pair(uri).toPaired() }
 
     override suspend fun check(endpoint: String, shortCode: String): HostFingerprint =
-        call { core.pairCheck(endpoint, shortCode).toFingerprint() }
+        call { it.pairCheck(endpoint, shortCode).toFingerprint() }
 
     override suspend fun confirm(endpoint: String, shortCode: String, keyId: String): PairedHost =
-        call { core.pairConfirmed(endpoint, shortCode, keyId).toPaired() }
+        call { it.pairConfirmed(endpoint, shortCode, keyId).toPaired() }
 
     override suspend fun joinSync(uri: String) {
-        call { core.syncJoin(uri) }
+        call { it.syncJoin(uri) }
     }
 
-    private inline fun <T> call(block: () -> T): T = try {
-        block()
+    private suspend fun <T> call(block: suspend (MobileCoreInterface) -> T): T = try {
+        block(core())
     } catch (e: CancellationException) {
         throw e
     } catch (e: CoreException) {
         throw PairFailure(sentenceOf(e))
+    } catch (e: CoreUnavailableException) {
+        throw PairFailure(e.message ?: ErrorText.UNEXPECTED)
     } catch (e: RuntimeException) {
         throw PairFailure(ErrorText.UNEXPECTED)
     }
@@ -68,7 +74,7 @@ class MobileCorePairing(private val core: MobileCoreInterface) : PairingCore {
             is CoreException.NotImplemented -> ErrorText.NOT_AVAILABLE
             // Invalid, Unreachable, Refused, Expired, Exists, Limited, Platform, Storage,
             // Internal: the core's message is the sentence (sanitised, fixed texts).
-            else -> ErrorText.sentence(ErrorText.fieldText(e.message, ErrorText.UNEXPECTED))
+            else -> ErrorText.sentence(ErrorText.detailText(e, ErrorText.UNEXPECTED))
         }
 
         internal fun PairPreview.toInvitation() = Invitation(

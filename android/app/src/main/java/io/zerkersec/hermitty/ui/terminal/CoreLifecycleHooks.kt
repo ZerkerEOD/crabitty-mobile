@@ -17,9 +17,8 @@ import io.zerkersec.hermitty.core.MobileCoreInterface
 import io.zerkersec.hermitty.core.NetworkKind
 
 /**
- * The process-wide calls of mobile.md 12.2 and 7.5, for the app package to install once
- * after it made the `MobileCore` (seam: `CoreLifecycleHooks.install(application, core)`,
- * main thread):
+ * The process-wide calls of mobile.md 12.2 and 7.5, and their only caller in the app:
+ * `AppCore` installs it (main thread) when the core starts and removes it at `shutdown`:
  *
  * | Android event                                  | core call            |
  * |------------------------------------------------|----------------------|

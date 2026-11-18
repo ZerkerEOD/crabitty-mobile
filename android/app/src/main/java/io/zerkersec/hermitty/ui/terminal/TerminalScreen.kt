@@ -68,6 +68,8 @@ import io.zerkersec.hermitty.core.LinkInfo
 import io.zerkersec.hermitty.core.MobileCoreInterface
 import io.zerkersec.hermitty.core.SelectionInfo
 import kotlinx.coroutines.delay
+import io.zerkersec.hermitty.ui.app.SecureWhileShown
+import io.zerkersec.hermitty.ui.app.TerminalTarget
 
 private val Ink = Color(Brand.PALETTE_INK)
 private val Ink1 = Color(Brand.PALETTE_INK1)
@@ -79,24 +81,22 @@ private val CrimsonBright = Color(Brand.PALETTE_CRIMSON_BRIGHT)
 private val CrimsonDeep = Color(Brand.PALETTE_CRIMSON_DEEP)
 
 /**
- * The terminal screen (mobile.md 5.5): the destination of `Route.Terminal`.
- *
- * Seam with the app package (ANDAPP): the navigation host calls
- * `TerminalScreen(core, host, session, onBack)` with the route's path arguments and the
- * app's `MobileCore`; `session` is a session id in hex or [TerminalArgs.NEW_SESSION]. The app
- * calls [CoreLifecycleHooks.install] once after it made the core.
+ * The terminal screen (mobile.md 5.5): the destination of `Route.Terminal` (an existing
+ * session) and `Route.TerminalNew` (a new one), with the app's started `MobileCore`. The
+ * process-wide lifecycle calls are [CoreLifecycleHooks]' (installed by the app when the core
+ * starts); this screen adds only its per-screen hooks.
  */
 @Composable
 fun TerminalScreen(
     core: MobileCoreInterface,
     host: String,
-    session: String,
+    target: TerminalTarget,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val args = remember(host, session) { TerminalArgs(host, session) }
+    val args = remember(host, target) { TerminalArgs.of(host, target) }
     val vm: TerminalViewModel = viewModel(
-        key = "terminal:$host:$session",
+        key = args.key,
         factory = TerminalViewModel.factory(core, args),
     )
     TerminalContent(vm.controller, onBack, modifier)
@@ -108,7 +108,7 @@ internal fun TerminalContent(controller: TerminalController, onBack: () -> Unit,
     val context = LocalContext.current
     var viewport by remember { mutableStateOf<TerminalViewport?>(null) }
 
-    SecureFlag(state.secure)
+    SecureWhileShown(state.secure)
     LifecycleHooks(controller) { viewport }
     Effects(controller, context, { viewport }, state.clipboardClear)
 
@@ -209,15 +209,6 @@ internal fun TerminalContent(controller: TerminalController, onBack: () -> Unit,
 
 // ---------------------------------------------------------------------- platform glue
 
-@Composable
-private fun SecureFlag(secure: Boolean) {
-    val context = LocalContext.current
-    DisposableEffect(secure, context) {
-        val window = if (secure) SecureWindow.activityOf(context)?.window else null
-        window?.let(SecureWindow::acquire)
-        onDispose { window?.let(SecureWindow::release) }
-    }
-}
 
 /** Per-screen lifecycle (12.2): drawing stops on ON_STOP; ON_START re-attaches a session detached after the grace. */
 @Composable

@@ -1,25 +1,33 @@
 package io.zerkersec.hermitty.ui.terminal
 
 import io.zerkersec.hermitty.core.AttachTarget
+import io.zerkersec.hermitty.ui.app.TerminalTarget
 
 /**
- * What the terminal screen attaches to (mobile.md 5.5), taken from the route
- * `hosts/{host}/sessions/{session}` (`Route.Terminal`).
- *
- * Seam with the navigation (ANDAPP): the session list opens an existing session with
- * `Route.Terminal.of(host, sessionIdHex)` and a new one with
- * `Route.Terminal.of(host, TerminalArgs.NEW_SESSION)`; the destination calls
- * [TerminalScreen] with the two path arguments. Session ids are hex, so [NEW_SESSION]
- * cannot collide with one.
+ * What the terminal screen attaches to (mobile.md 5.5). The navigation has one convention for
+ * it: `Route.Terminal` (`hosts/{host}/sessions/{session}`) attaches an existing session,
+ * `Route.TerminalNew` (`hosts/{host}/new-session?name=...`) creates one; the destinations hand
+ * the screen a [TerminalTarget], and [of] turns it into these arguments.
  */
-data class TerminalArgs(val host: String, val session: String) {
-    val isNew: Boolean get() = session == NEW_SESSION
+data class TerminalArgs(
+    val host: String,
+    /** The session id in hex; null for a new session. */
+    val session: String?,
+    /** The name asked for a new session ("New session" in 5.4), if any. */
+    val newName: String? = null,
+) {
+    val isNew: Boolean get() = session == null
 
     val target: AttachTarget
-        get() = if (isNew) AttachTarget.New(null) else AttachTarget.Existing(session)
+        get() = if (session == null) AttachTarget.New(newName?.takeIf { it.isNotBlank() }) else AttachTarget.Existing(session)
+
+    /** A stable key for the screen's view model. */
+    val key: String get() = if (session == null) "terminal:$host:new:${newName.orEmpty()}" else "terminal:$host:$session"
 
     companion object {
-        /** The `{session}` path argument that asks for a new session. */
-        const val NEW_SESSION = "new"
+        fun of(host: String, target: TerminalTarget): TerminalArgs = when (target) {
+            is TerminalTarget.Existing -> TerminalArgs(host, target.session)
+            is TerminalTarget.New -> TerminalArgs(host, null, target.name)
+        }
     }
 }

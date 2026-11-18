@@ -1,12 +1,12 @@
 package io.zerkersec.hermitty.ui.app
 
+import android.app.Application
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
-import androidx.lifecycle.DefaultLifecycleObserver
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.ProcessLifecycleOwner
 import io.zerkersec.hermitty.core.CoreConfig
 import io.zerkersec.hermitty.core.CoreEvents
 import io.zerkersec.hermitty.core.CoreLibrary
@@ -18,7 +18,10 @@ import io.zerkersec.hermitty.core.MobilePlatform
 import io.zerkersec.hermitty.core.PlatformKeyStore
 import io.zerkersec.hermitty.core.PlatformSigner
 import io.zerkersec.hermitty.core.PlatformTrust
+import io.zerkersec.hermitty.core.Settings
 import io.zerkersec.hermitty.core.SyncInfo
+import io.zerkersec.hermitty.platform.push.TicketRenewal
+import io.zerkersec.hermitty.ui.terminal.CoreLifecycleHooks
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,9 +30,8 @@ import kotlinx.coroutines.flow.StateFlow
 import java.io.File
 
 /**
- * Seam (ANDAPP, documented in the report): the platform objects the core needs. ANDPLAT
- * implements them (`platform/keys`, `platform/trust`); the app's start registers a factory in
- * [AppCore.platform] (see [FeatureWiring]).
+ * The platform objects the core needs (ANDPLAT's `KeystoreSigner`, `WrappedKeyStore`,
+ * `SystemTrust`); [FeatureWiring] registers the factory in [AppCore.platform] at app start.
  */
 interface PlatformServices {
     fun signer(): PlatformSigner
@@ -56,6 +58,10 @@ fun interface CoreSource {
  *
  * The core's events arrive on core threads (11.1); they are forwarded into flows without
  * blocking, and collectors hop to the main thread themselves.
+ *
+ * Process-wide lifecycle calls (`on_foreground`, `on_background`, `on_memory_warning`,
+ * `on_network_changed`) have one owner, [CoreLifecycleHooks], installed here when the core
+ * starts and removed when it shuts down; `shutdown` itself is made here only.
  */
 object AppCore : CoreSource {
     private const val TAG = "core"
@@ -99,22 +105,17 @@ object AppCore : CoreSource {
     @Volatile
     private var debuggable = false
 
+    private val main by lazy { Handler(Looper.getMainLooper()) }
+
     /** Called once from [PhoneApplication.onCreate] on the main thread. */
     fun init(context: Context) {
         val app = context.applicationContext
         appContext = app
         debuggable = (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
-        // 12.2: ON_START / ON_STOP of the process. Lifecycle calls never start the core.
-        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
-            override fun onStart(owner: LifecycleOwner) {
-                startedOrNull()?.let { safely { it.onForeground() } }
-            }
-
-            override fun onStop(owner: LifecycleOwner) {
-                startedOrNull()?.let { safely { it.onBackground() } }
-            }
-        })
     }
+
+    /** `CoreConfig.state_dir`; the push code opens the same directory (PushHost.pushStateDir). */
+    fun stateDir(context: Context): String = context.filesDir.absolutePath
 
     /** The core if it is already running; never starts it. */
     fun startedOrNull(): MobileCore? = core
@@ -122,32 +123,56 @@ object AppCore : CoreSource {
     /** Why the last start failed, as a plain sentence; null when it has not failed. */
     fun failure(): String? = lastFailure
 
-    override fun get(): MobileCoreInterface {
+    override fun get(): MobileCoreInterface = core()
+
+    /**
+     * The started core, starting it on first use. Blocks while it starts: never call it on the
+     * main thread. Throws [CoreUnavailableException] when it cannot start.
+     */
+    fun core(): MobileCore {
         core?.let { return it }
         synchronized(this) {
             core?.let { return it }
             val started = start()
             core = started
             lastFailure = null
+            main.post { if (core === started) installHooks(started) }
             return started
         }
     }
 
-    /** 12.2 `onTrimMemory`. */
-    fun onMemoryWarning() {
-        startedOrNull()?.let { safely { it.onMemoryWarning() } }
-    }
-
-    /** 12.2: the last activity is destroyed. A later [get] starts a fresh core. */
+    /** 12.2: the last activity is destroyed. A later [get] starts a fresh core. Main thread. */
     fun shutdown() {
         val running = synchronized(this) { core.also { core = null } } ?: return
+        (appContext as? Application)?.let { CoreLifecycleHooks.uninstall(it) }
         safely { running.shutdown() }
         safely { running.close() }
     }
 
-    /** Updates [secureScreen] (the settings screen after a successful `update_settings`). */
-    fun setSecureScreen(on: Boolean) {
-        secureScreenFlow.value = on
+    /**
+     * The settings as the core holds them after a read or a successful `update_settings`: the
+     * screenshot setting ([secureScreen]) and the app lock's copy of its settings.
+     */
+    fun noteSettings(settings: Settings) {
+        secureScreenFlow.value = settings.secureScreen
+        val app = appContext as? PhoneApplication ?: return
+        app.lockSettings.remember(settings)
+        main.post { app.lock.settingsChanged() }
+    }
+
+    /**
+     * A host was paired or forgotten: the ticket renewal job follows the hosts (7.4). Runs on
+     * a worker thread; does nothing when the core is not running.
+     */
+    fun hostsEdited() {
+        val app = appContext ?: return
+        val running = core ?: return
+        Thread({ safely { TicketRenewal.sync(app, running) } }, "hosts-edited").start()
+    }
+
+    private fun installHooks(started: MobileCore) {
+        val app = appContext as? Application ?: return
+        safely { CoreLifecycleHooks.install(app, started) }
     }
 
     private fun start(): MobileCore {
@@ -164,7 +189,7 @@ object AppCore : CoreSource {
             fail("The phone's secure key storage could not be opened.")
         }
         val config = CoreConfig(
-            stateDir = context.filesDir.absolutePath,
+            stateDir = stateDir(context),
             cacheDir = context.cacheDir.absolutePath,
             fontsDir = BundledFonts.prepare(context).absolutePath,
             platform = MobilePlatform.ANDROID,
@@ -178,7 +203,7 @@ object AppCore : CoreSource {
         } catch (e: Exception) {
             fail("The app could not start: " + userMessage(e))
         }
-        safely { secureScreenFlow.value = started.settings().secureScreen }
+        safely { noteSettings(started.settings()) }
         return started
     }
 

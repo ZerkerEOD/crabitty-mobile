@@ -2,8 +2,7 @@
 <!-- play flavour (mobile.md 8.1, 19.6): Firebase Cloud Messaging. ANDPUSH owns src/play/. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
-        <!--
-          Placeholder (ANDPUSH, mobile.md 8.3): the FCM service. Uncomment when the class exists.
+        <!-- The FCM service (mobile.md 8.3; ANDPUSH): data-only messages, opened by the core. -->
         <service
             android:name=".platform.push.FcmService"
             android:exported="false">
@@ -11,6 +10,10 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
-        -->
+
+        <!-- No FCM token until the user chooses Firebase in settings (FcmBridge turns it on). -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
     </application>
 </manifest>

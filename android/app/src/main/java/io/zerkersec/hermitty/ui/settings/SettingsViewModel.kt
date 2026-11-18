@@ -45,7 +45,8 @@ data class SettingsUiState(
 class SettingsViewModel(
     core: CoreSource = AppCore,
     syncEvents: Flow<SyncInfo?> = AppCore.sync,
-    private val onApplied: (Settings) -> Unit = { AppCore.setSecureScreen(it.secureScreen) },
+    private val onApplied: (Settings) -> Unit = AppCore::noteSettings,
+    private val onHostsEdited: () -> Unit = AppCore::hostsEdited,
     scope: CoroutineScope? = null,
     work: CoroutineDispatcher = defaultWork,
 ) : CoreViewModel(core, scope, work) {
@@ -187,6 +188,7 @@ class SettingsViewModel(
         scope.launch {
             when (val r = attempt { it.forgetEverything() }) {
                 is Outcome.Ok -> {
+                    onHostsEdited()
                     mutable.update { it.copy(busy = false, forgotten = true, fingerprint = null) }
                     reload()
                 }

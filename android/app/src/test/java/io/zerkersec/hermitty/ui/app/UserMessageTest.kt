@@ -12,10 +12,11 @@ class UserMessageTest {
     }
 
     @Test
-    fun fieldPrefixIsRemovedOnlyAtTheStart() {
-        assertEquals("plain text", coreText(RuntimeException("message=plain text")))
-        assertEquals("Port 7443 = closed", coreText(RuntimeException("Port 7443 = closed")))
-        assertEquals("no prefix here", coreText(RuntimeException("no prefix here")))
+    fun coreTextIsTheVariantsDetailOnly() {
+        assertEquals("Port 7443 = closed", coreText(CoreException.Refused("Port 7443 = closed")))
+        // Not a core variant with a sentence: nothing of Throwable.message leaks through.
+        assertEquals("", coreText(RuntimeException("detail=secret")))
+        assertEquals("", coreText(CoreException.KeyChanged("0123456789abcdef0123456789abcdef")))
     }
 
     @Test

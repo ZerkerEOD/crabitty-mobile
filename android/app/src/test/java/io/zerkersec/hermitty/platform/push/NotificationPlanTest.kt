@@ -56,10 +56,12 @@ class NotificationPlanTest {
     fun deepLinks() {
         val session = NotificationPlan.of(content(), texts, false).target!!
         assertEquals(DeepLinkTarget(host, "build", agents = false), session)
-        assertEquals("hosts/$host/sessions", session.route)
         val agents = NotificationPlan.of(content(kind = "plugin:agents/permission", session = null), texts, false).target!!
         assertTrue(agents.agents)
-        assertEquals("hosts/$host/agents", agents.route)
+        assertTrue(agents.permission)
+        val waiting = NotificationPlan.of(content(kind = "plugin:agents/waiting", session = null), texts, false).target!!
+        assertTrue(waiting.agents)
+        assertFalse(waiting.permission)
         assertNull(NotificationPlan.placeholder(texts, 5).target)
     }
 

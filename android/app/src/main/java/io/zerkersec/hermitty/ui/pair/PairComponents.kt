@@ -1,9 +1,5 @@
 package io.zerkersec.hermitty.ui.pair
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
-import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -58,34 +54,6 @@ internal val Chalk = Color(Brand.PALETTE_CHALK)
 internal val ChalkDim = Color(Brand.PALETTE_CHALK_DIM)
 internal val Crimson = Color(Brand.PALETTE_CRIMSON)
 internal val CrimsonBright = Color(Brand.PALETTE_CRIMSON_BRIGHT)
-
-/**
- * Sets `FLAG_SECURE` while a pairing screen is shown: the camera sees the invitation QR, the
- * paste field holds the invitation URI and the short-code field the code, all secrets
- * (SHELL-RULES; mobile.md 15.2 P3). The flag is cleared on leaving only if this screen set it,
- * so an app-wide setting (5.8 "hide content", ANDAPP) is left alone.
- */
-@Composable
-internal fun SecureWindow() {
-    val activity = LocalContext.current.findActivity() ?: return
-    DisposableEffect(activity) {
-        val window = activity.window
-        val wasSecure = (window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) != 0
-        if (!wasSecure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        onDispose {
-            if (!wasSecure) window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        }
-    }
-}
-
-internal fun Context.findActivity(): Activity? {
-    var c: Context? = this
-    while (c is ContextWrapper) {
-        if (c is Activity) return c
-        c = c.baseContext
-    }
-    return null
-}
 
 /** A pairing screen: title row with a back action, scrolling content, dark palette. */
 @Composable

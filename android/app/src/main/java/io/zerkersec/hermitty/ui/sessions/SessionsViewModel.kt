@@ -55,6 +55,8 @@ class SessionsViewModel(
     core: CoreSource = AppCore,
     hostsChanged: Flow<Unit> = AppCore.hostsChanged,
     private val now: () -> Long = System::currentTimeMillis,
+    /** The host was forgotten (the ticket renewal follows the hosts, 7.4). */
+    private val onHostsEdited: () -> Unit = AppCore::hostsEdited,
     scope: CoroutineScope? = null,
     work: CoroutineDispatcher = defaultWork,
 ) : CoreViewModel(core, scope, work) {
@@ -118,7 +120,10 @@ class SessionsViewModel(
     fun forgetHost() {
         scope.launch {
             when (val r = attempt { it.forgetHost(hostId, false) }) {
-                is Outcome.Ok -> mutable.update { it.copy(gone = true) }
+                is Outcome.Ok -> {
+                    onHostsEdited()
+                    mutable.update { it.copy(gone = true) }
+                }
                 is Outcome.Failed -> mutable.update { it.copy(message = r.message) }
             }
         }

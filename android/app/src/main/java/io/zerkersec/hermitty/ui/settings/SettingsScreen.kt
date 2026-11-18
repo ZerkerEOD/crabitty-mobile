@@ -47,10 +47,12 @@ import io.zerkersec.hermitty.R
 import io.zerkersec.hermitty.core.Osc52Policy
 import io.zerkersec.hermitty.core.Settings
 import io.zerkersec.hermitty.ui.app.BackButton
-import io.zerkersec.hermitty.ui.app.FeatureScreens
 import io.zerkersec.hermitty.ui.app.Loading
 import io.zerkersec.hermitty.ui.app.Problem
 import io.zerkersec.hermitty.ui.app.Route
+import androidx.compose.ui.platform.LocalContext
+import io.zerkersec.hermitty.platform.lock.AppLock
+import io.zerkersec.hermitty.platform.lock.LockAvailability
 
 private enum class SettingsDialog { THEME, LOCK_AFTER, OSC52, FORGET_ALL }
 
@@ -203,11 +205,15 @@ private fun SettingsList(
             checked = settings.secureScreen,
             onChange = viewModel::setSecureScreen,
         )
+        // ANDPLAT: the lock can be turned on only when the phone can authenticate (5.8).
+        val context = LocalContext.current
+        val lockAvailability = remember(context) { AppLock.availability(context) }
         SwitchRow(
             title = stringResource(R.string.settings_app_lock),
-            summary = stringResource(R.string.settings_app_lock_summary),
+            summary = AppLock.sentence(lockAvailability) ?: stringResource(R.string.settings_app_lock_summary),
             checked = settings.appLock,
             onChange = viewModel::setAppLock,
+            enabled = settings.appLock || lockAvailability == LockAvailability.READY,
         )
         ValueRow(
             title = stringResource(R.string.settings_app_lock_after),
@@ -238,7 +244,7 @@ private fun SettingsList(
             checked = settings.pushEnabled,
             onChange = viewModel::setPushEnabled,
         )
-        if (settings.pushEnabled) FeatureScreens.pushDelivery?.invoke()
+        if (settings.pushEnabled) PushDeliverySection()
 
         // ---------------------------------------------------------------- theme sync (10)
         SectionHeader(stringResource(R.string.settings_sync))

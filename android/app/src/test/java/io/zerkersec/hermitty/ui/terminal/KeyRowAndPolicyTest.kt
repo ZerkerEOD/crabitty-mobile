@@ -173,8 +173,16 @@ class KeyRowAndPolicyTest {
 
     @Test
     fun newSessionArgument() {
-        assertTrue(TerminalArgs("h", TerminalArgs.NEW_SESSION).isNew)
-        assertEquals(io.zerkersec.hermitty.core.AttachTarget.New(null), TerminalArgs("h", TerminalArgs.NEW_SESSION).target)
-        assertEquals(io.zerkersec.hermitty.core.AttachTarget.Existing("ab12"), TerminalArgs("h", "ab12").target)
+        val fresh = TerminalArgs.of("h", io.zerkersec.hermitty.ui.app.TerminalTarget.New(null))
+        assertTrue(fresh.isNew)
+        assertEquals(io.zerkersec.hermitty.core.AttachTarget.New(null), fresh.target)
+        assertEquals(
+            io.zerkersec.hermitty.core.AttachTarget.New("build"),
+            TerminalArgs.of("h", io.zerkersec.hermitty.ui.app.TerminalTarget.New("build")).target,
+        )
+        assertEquals(
+            io.zerkersec.hermitty.core.AttachTarget.Existing("ab12"),
+            TerminalArgs.of("h", io.zerkersec.hermitty.ui.app.TerminalTarget.Existing("ab12")).target,
+        )
     }
 }

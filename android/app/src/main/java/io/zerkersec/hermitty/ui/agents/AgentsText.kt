@@ -2,6 +2,7 @@ package io.zerkersec.hermitty.ui.agents
 
 import io.zerkersec.hermitty.core.AgentState
 import io.zerkersec.hermitty.core.CoreException
+import io.zerkersec.hermitty.ui.app.errorDetail
 import io.zerkersec.hermitty.core.PermissionOutcome
 import io.zerkersec.hermitty.core.TranscriptKind
 
@@ -110,13 +111,6 @@ object AgentsText {
         else -> "Something went wrong inside the app."
     }
 
-    /**
-     * The core's sentence of a [CoreException] variant that carries one. The generated
-     * `message` getter prefixes `message=` (UniFFI's error formatting); that prefix is removed.
-     */
-    private fun coreSentence(t: Throwable): String? {
-        val raw = t.message ?: return null
-        val text = raw.removePrefix("message=").trim()
-        return text.ifEmpty { null }
-    }
+    /** The core's sentence of a [CoreException] variant that carries one ([errorDetail]). */
+    private fun coreSentence(t: Throwable): String? = errorDetail(t)?.trim()?.ifEmpty { null }
 }

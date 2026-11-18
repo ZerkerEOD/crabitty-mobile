@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.zerkersec.hermitty.platform.camera.QrCameraView
+import io.zerkersec.hermitty.ui.app.SecureWhileShown
 
 /**
  * Pairing by camera (mobile.md 5.3 item 1, item 6): the camera permission is asked when the
@@ -26,7 +27,7 @@ import io.zerkersec.hermitty.platform.camera.QrCameraView
  */
 @Composable
 fun PairScanScreen(vm: PairViewModel, nav: PairNavigation) {
-    SecureWindow()
+    SecureWhileShown(true)
     val context = LocalContext.current
     val state by vm.invitation.state.collectAsStateWithLifecycle()
     var granted by remember {

@@ -1,53 +1,43 @@
 package io.zerkersec.hermitty.ui.app
 
-import android.content.Context
 import android.content.Intent
+import io.zerkersec.hermitty.platform.push.DeepLinkTarget
+import io.zerkersec.hermitty.platform.push.PushDeepLink
+import io.zerkersec.hermitty.ui.agents.AgentsDeepLink
+import io.zerkersec.hermitty.ui.agents.AgentsNav
 
 /**
- * Seam (ANDAPP, documented in the report): how a notification opens a screen (5.7, 8.3).
- * ANDPUSH builds its `PendingIntent` with [intent]; [MainActivity] reads the extras with
- * [routesFor] and navigates.
+ * The one reader of notification taps (5.7, 8.3). The only intents the app posts are
+ * ANDPUSH's ([PushDeepLink.intent], from every notification); [MainActivity] hands each intent
+ * it receives to [read] and navigates.
  *
- * - a session named: the host's session list, then that session's terminal;
- * - no session, or the session is gone (the terminal screen handles "gone"): the host's
- *   session list;
- * - `agents = true` (`plugin:agents/*` kinds): the host's agents screen.
+ * - the placeholder of an unreadable push: the host list;
+ * - an agents kind (`plugin:agents/...`): the host's session list, then its Agents screen
+ *   with the agent session in front if the notification named one ([AgentsDeepLink]);
+ * - otherwise the host's session list, which opens the named session if it still exists
+ *   (the push carries the session's name, not its id).
+ *
+ * Everything read from an intent is validated ([DeepLinkTarget.fromExtras]): the activity is
+ * exported (it is the launcher), so its extras may come from any app.
  */
 object DeepLink {
-    const val EXTRA_HOST = "deeplink.host"
-    const val EXTRA_SESSION = "deeplink.session"
-    const val EXTRA_AGENTS = "deeplink.agents"
+    /** The routes to push above the host list; null when [intent] is not a notification tap. */
+    fun read(intent: Intent?): List<String>? {
+        if (PushDeepLink.isHostList(intent)) return emptyList()
+        val target = PushDeepLink.read(intent) ?: return null
+        return routesFor(target)
+    }
 
-    fun intent(context: Context, host: String, session: String?, agents: Boolean): Intent =
-        Intent(context, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            .putExtra(EXTRA_HOST, host)
-            .putExtra(EXTRA_SESSION, session)
-            .putExtra(EXTRA_AGENTS, agents)
-
-    /**
-     * The routes to push above the host list, in order; empty when [host] is missing or not a
-     * host id (32 lowercase hex, 11.1). Pure, for tests.
-     */
-    fun routesFor(host: String?, session: String?, agents: Boolean): List<String> {
-        if (host == null || !HOST_ID.matches(host)) return emptyList()
-        val list = mutableListOf(Route.Sessions.of(host))
-        when {
-            agents -> list += Route.Agents.of(host)
-            session != null && SESSION_ID.matches(session) -> list += Route.Terminal.of(host, session)
+    /** Pure, for tests. */
+    fun routesFor(target: DeepLinkTarget): List<String> {
+        if (target.agents) {
+            val link = AgentsDeepLink(
+                host = target.host,
+                agentSession = AgentsDeepLink.cleanAgentSession(target.sessionName),
+                permission = target.permission,
+            )
+            return listOf(Route.Sessions.of(target.host), AgentsNav.route(link))
         }
-        return list
+        return listOf(Route.Sessions.of(target.host, target.sessionName))
     }
-
-    fun routesFor(intent: Intent?): List<String> {
-        if (intent == null) return emptyList()
-        return routesFor(
-            intent.getStringExtra(EXTRA_HOST),
-            intent.getStringExtra(EXTRA_SESSION),
-            intent.getBooleanExtra(EXTRA_AGENTS, false),
-        )
-    }
-
-    private val HOST_ID = Regex("^[0-9a-f]{32}$")
-    private val SESSION_ID = Regex("^[0-9a-f]{1,64}$")
 }

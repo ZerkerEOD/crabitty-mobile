@@ -40,7 +40,7 @@ class FakeCore : MobileCoreInterface {
 
     var hostList: MutableList<HostSummary> = mutableListOf()
     var sessionList: List<SessionSummary> = emptyList()
-    var settingsValue: Settings = settings()
+    var settingsValue: Settings = Companion.settings()
     var themeList: List<ThemeInfo> = listOf(ThemeInfo("Default", ThemeSource.BUNDLED))
     var syncValue = SyncInfo(joined = false, lastRoundMs = null, themes = 0u, error = null)
     var relayUrl: String? = null

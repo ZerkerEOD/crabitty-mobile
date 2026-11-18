@@ -26,9 +26,14 @@ sealed class Route(val pattern: String) {
     /** 5.3, ANDPLAT. */
     data object PairShortCode : Route("pair/short-code")
 
-    /** 5.4, ANDAPP. */
-    data object Sessions : Route("hosts/{$ARG_HOST}/sessions") {
-        fun of(host: String) = "hosts/${enc(host)}/sessions"
+    /**
+     * 5.4, ANDAPP. [ARG_OPEN] (optional): a session NAME from a notification (5.7); the list
+     * opens that session if it still exists.
+     */
+    data object Sessions : Route("hosts/{$ARG_HOST}/sessions?$ARG_OPEN={$ARG_OPEN}") {
+        fun of(host: String, open: String? = null) =
+            if (open.isNullOrEmpty()) "hosts/${enc(host)}/sessions"
+            else "hosts/${enc(host)}/sessions?$ARG_OPEN=${enc(open)}"
     }
 
     /** 5.5, ANDTERM: attach to an existing session. */
@@ -43,7 +48,7 @@ sealed class Route(val pattern: String) {
             else "hosts/${enc(host)}/new-session?$ARG_NAME=${enc(name)}"
     }
 
-    /** 5.6, ANDAGENTS. */
+    /** 5.6, ANDAGENTS (registered as `AgentsNav.pattern`, this plus optional arguments). */
     data object Agents : Route("hosts/{$ARG_HOST}/agents") {
         fun of(host: String) = "hosts/${enc(host)}/agents"
     }
@@ -61,16 +66,13 @@ sealed class Route(val pattern: String) {
         const val ARG_HOST = "host"
         const val ARG_SESSION = "session"
         const val ARG_NAME = "name"
+        const val ARG_OPEN = "open"
 
         val all: List<Route>
             get() = listOf(
                 Splash, SplashReplay, Hosts, PairScan, PairPaste, PairShortCode, Sessions,
                 Terminal, TerminalNew, Agents, Settings, SettingsKeyRow, About,
             )
-
-        /** Routes whose screens show terminal or agent content (FLAG_SECURE, 15.2 P3). */
-        val sensitive: Set<String>
-            get() = setOf(Terminal.pattern, TerminalNew.pattern, Agents.pattern)
 
         /** The first screen: the splash once after install, then the host list (5.1). */
         fun start(splashSeen: Boolean): Route = if (splashSeen) Hosts else Splash
