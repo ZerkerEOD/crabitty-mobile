@@ -80,6 +80,42 @@ enum TerminalKeyMapping {
         return .system
     }
 
+    // MARK: - View-only sessions with a hardware keyboard
+
+    /// What a hardware key does in a view-only session. The terminal stays the first
+    /// responder there (without a soft keyboard), so typing is swallowed here instead of
+    /// reaching the screen around it (Return or Space pressing a focused button, Escape
+    /// closing something).
+    enum ViewOnlyKey: Equatable {
+        /// Scroll the local history by lines (positive: towards older output).
+        case scrollLines(Int)
+        /// Scroll the local history by screens (positive: towards older output).
+        case scrollPages(Int)
+        /// Left to UIKit: Command shortcuts (copy, select all, app shortcuts), focus moves
+        /// (Tab, left and right arrows). Printable text that reaches `insertText` is dropped
+        /// there (view only).
+        case system
+        /// Typing (Return, Escape, Backspace, Delete, Home, End, function keys, Control or
+        /// Alt combinations): taken and not sent.
+        case swallow
+    }
+
+    static func viewOnlyKey(_ action: HardwareAction) -> ViewOnlyKey {
+        switch action {
+        case .system:
+            return .system
+        case .key(let code, _):
+            switch code {
+            case .up: return .scrollLines(1)
+            case .down: return .scrollLines(-1)
+            case .pageUp: return .scrollPages(1)
+            case .pageDown: return .scrollPages(-1)
+            case .left, .right, .tab: return .system
+            default: return .swallow
+            }
+        }
+    }
+
     // MARK: - The soft keyboard (UIKeyInput.insertText)
 
     /// What text from the soft keyboard (or a hardware key left to the system) becomes.

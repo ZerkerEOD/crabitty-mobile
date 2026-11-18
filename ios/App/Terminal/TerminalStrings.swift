@@ -27,9 +27,25 @@ enum TerminalStrings {
         case .detached:
             return "Detached"
         case .ended(let reason):
-            return reason.isEmpty ? "Session ended" : "Session ended: \(reason)"
+            // The bar is short; the overlay gives the reason (`endedText`).
+            return HostRevoked.matches(reason) ? notPaired : ended
         }
     }
+
+    static let ended = "Session ended"
+    static let notPaired = "Not paired"
+    static let keyChanged = "Key changed"
+
+    /// The overlay's sentence for an ended session: the core's reason as a sentence ("the
+    /// session ended" -> "The session ended."), or that sentence when there is none.
+    static func endedText(_ reason: String) -> String {
+        if HostRevoked.matches(reason) { return revoked }
+        let shown = UserMessage.asSentence(reason)
+        return shown.isEmpty ? "The session ended." : shown
+    }
+
+    /// The host no longer knows this device: no "Reconnect" (it would be refused again).
+    static let revoked = "This phone is no longer paired with this host. Go back to pair again or to remove the host."
 
     /// Whether the state is one where input reaches the program.
     static func isLive(_ state: ConnState) -> Bool {
@@ -43,12 +59,14 @@ enum TerminalStrings {
     // MARK: Errors (CoreError to a plain sentence)
 
     /// The sentence for an error from the core. Messages the core carries are its own plain
-    /// sentences (5.3 item 4; refusals use fixed texts, 8.2); the rest get ours.
+    /// fragments (5.3 item 4; refusals use fixed texts, 8.2), shown as sentences; the rest get
+    /// ours. A host that no longer knows this device gets `revoked`.
     static func message(for error: Error) -> String {
         guard let core = error as? CoreError else {
             // Not the core's error (a platform failure): the app's shared sentences.
             return UserMessage.text(for: error)
         }
+        if HostRevoked.isRevokedError(core) { return revoked }
         switch core {
         case .Invalid(let message),
              .Unreachable(let message),
@@ -56,9 +74,11 @@ enum TerminalStrings {
              .Expired(let message),
              .Exists(let message),
              .Limited(let message):
-            return message.isEmpty ? fallback(core) : message
+            let shown = UserMessage.asSentence(message)
+            return shown.isEmpty ? fallback(core) : shown
         case .Platform(let message), .Storage(let message), .Internal(let message):
-            return message.isEmpty ? fallback(core) : message
+            let shown = UserMessage.asSentence(message)
+            return shown.isEmpty ? fallback(core) : shown
         case .KeyChanged:
             return fallback(core)
         case .ReadOnly:
@@ -80,7 +100,7 @@ enum TerminalStrings {
         case .Exists: return "This host is already paired with another identity. Forget it first."
         case .Limited: return "Too many attempts. Wait a moment and try again."
         case .ReadOnly: return "This session is view only."
-        case .NotPaired: return "This host is not paired."
+        case .NotPaired: return revoked
         case .Platform: return "The phone could not complete the request."
         case .Storage: return "The app's saved data could not be read or written."
         case .NotImplemented: return "This is not available yet."
@@ -149,5 +169,6 @@ enum TerminalStrings {
     static let selectionStartHandle = "Selection start"
     static let selectionEndHandle = "Selection end"
     static let reattach = "Reconnect"
+    static let back = "Back"
     static let copiedAnnouncement = "Copied"
 }

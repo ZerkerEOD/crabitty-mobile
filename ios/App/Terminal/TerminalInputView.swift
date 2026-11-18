@@ -17,6 +17,11 @@ final class TerminalInputView: UIView {
     private var gesture = TerminalGestureState()
     private var readOnly = false
     private var heldKeys: [ObjectIdentifier: (code: KeyCode, mods: Modifiers)] = [:]
+    /// Presses taken in a view-only session (their ends are taken too).
+    private var swallowedPresses: Set<ObjectIdentifier> = []
+    /// The empty input view of a view-only session: first responder for hardware keys,
+    /// without a soft keyboard.
+    private lazy var noKeyboard = UIView(frame: .zero)
     private var repeatTimer: Timer?
     private var draggingHandle: SelectionHandle?
     /// From the touch to the handle's selection point, kept while a handle is dragged.
@@ -32,7 +37,8 @@ final class TerminalInputView: UIView {
     private lazy var stringTokenizer = UITextInputStringTokenizer(textInput: self)
 
     // MARK: UITextInputTraits (14.2: no autocorrection, spell checking, smart punctuation,
-    // smart insert, autocapitalisation or inline prediction; ASCII keyboard by default)
+    // smart insert, autocapitalisation or inline prediction; ASCII keyboard by default; no
+    // content type, so nothing is offered for AutoFill)
 
     @objc var autocorrectionType: UITextAutocorrectionType = .no
     @objc var autocapitalizationType: UITextAutocapitalizationType = .none
@@ -45,6 +51,15 @@ final class TerminalInputView: UIView {
     @objc var keyboardAppearance: UIKeyboardAppearance = .dark
     @objc var returnKeyType: UIReturnKeyType = .default
     @objc var enablesReturnKeyAutomatically: Bool = false
+
+    #if compiler(>=6.0)
+    /// iOS 18: no Writing Tools over terminal input.
+    @available(iOS 18.0, *)
+    @objc var writingToolsBehavior: UIWritingToolsBehavior {
+        get { .none }
+        set { }
+    }
+    #endif
 
     init(model: TerminalViewModel) {
         self.model = model
@@ -78,7 +93,12 @@ final class TerminalInputView: UIView {
 
     // MARK: - Responder
 
-    override var canBecomeFirstResponder: Bool { !readOnly }
+    /// Also in a view-only session: the terminal keeps the hardware keyboard's focus there, so
+    /// typing is swallowed here instead of reaching the screen's buttons (`pressesBegan`).
+    override var canBecomeFirstResponder: Bool { true }
+
+    /// View only: an empty input view instead of the soft keyboard.
+    override var inputView: UIView? { readOnly ? noKeyboard : nil }
 
     override var inputAccessoryView: UIView? { readOnly ? nil : keyRow }
 
@@ -98,13 +118,22 @@ final class TerminalInputView: UIView {
     }
 
     func applyReadOnly(_ on: Bool) {
+        let wasFocused = isFirstResponder
+        if on, wasFocused { _ = resignFirstResponder() }
         readOnly = on
         accessibilityHint = on ? TerminalStrings.viewOnlyDetail : TerminalStrings.showKeyboard
         if on {
-            _ = resignFirstResponder()
             sticky.reset()
+            focusViewOnly()
         }
         reloadInputViews()
+    }
+
+    /// View only: takes the hardware keyboard's focus without showing a soft keyboard (the
+    /// input view is empty), so typing keys are swallowed here.
+    func focusViewOnly() {
+        guard readOnly, window != nil, !isFirstResponder else { return }
+        _ = becomeFirstResponder()
     }
 
     func applyKeyboardType(full: Bool) {
@@ -122,7 +151,10 @@ final class TerminalInputView: UIView {
     }
 
     func showKeyboard() {
-        guard !readOnly else { return }
+        guard !readOnly else {
+            focusViewOnly()
+            return
+        }
         _ = becomeFirstResponder()
     }
 
@@ -187,7 +219,7 @@ final class TerminalInputView: UIView {
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
         var unhandled = Set<UIPress>()
         for press in presses {
-            guard !readOnly, let key = press.key else {
+            guard let key = press.key else {
                 unhandled.insert(press)
                 continue
             }
@@ -197,6 +229,14 @@ final class TerminalInputView: UIView {
                 flags: key.modifierFlags,
                 composing: marked.isComposing
             )
+            if readOnly {
+                if viewOnlyPress(action, at: press.timestamp) {
+                    swallowedPresses.insert(ObjectIdentifier(press))
+                } else {
+                    unhandled.insert(press)
+                }
+                continue
+            }
             switch action {
             case .key(let code, let mods):
                 heldKeys[ObjectIdentifier(press)] = (code, mods)
@@ -226,6 +266,9 @@ final class TerminalInputView: UIView {
     private func finishPresses(_ presses: Set<UIPress>) -> Set<UIPress> {
         var unhandled = Set<UIPress>()
         for press in presses {
+            if swallowedPresses.remove(ObjectIdentifier(press)) != nil {
+                continue
+            }
             if let held = heldKeys.removeValue(forKey: ObjectIdentifier(press)) {
                 stopKeyRepeat()
                 model?.sendKey(held.code, held.mods, release: true, hardware: true)
@@ -258,11 +301,44 @@ final class TerminalInputView: UIView {
         repeatTimer = nil
     }
 
+    /// A hardware key in a view-only session: true when it is taken here (scrolled or
+    /// swallowed), false when it is left to UIKit (`TerminalKeyMapping.viewOnlyKey`).
+    private func viewOnlyPress(_ action: TerminalKeyMapping.HardwareAction, at time: TimeInterval) -> Bool {
+        let key = TerminalKeyMapping.viewOnlyKey(action)
+        switch key {
+        case .system:
+            return false
+        case .swallow:
+            return true
+        case .scrollLines, .scrollPages:
+            if case .key(let code, let mods) = action,
+               deduper.shouldDeliver(code, mods, from: .presses, at: time) {
+                scrollViewOnly(key)
+            }
+            return true
+        }
+    }
+
+    private func scrollViewOnly(_ key: TerminalKeyMapping.ViewOnlyKey) {
+        switch key {
+        case .scrollLines(let lines): model?.scrollLines(lines)
+        case .scrollPages(let pages): model?.scrollPages(pages)
+        case .system, .swallow: break
+        }
+    }
+
     /// Escape and the arrows as key commands too, for the cases where `pressesBegan` does not
     /// see them (14.2; Unverified on a device). Not while composing: the input method needs
-    /// the arrows then.
+    /// the arrows then. View only: Escape (swallowed) and the up and down arrows (scroll).
     override var keyCommands: [UIKeyCommand]? {
-        guard !readOnly, !marked.isComposing else { return nil }
+        if readOnly {
+            return [UIKeyCommand.inputEscape, UIKeyCommand.inputUpArrow, UIKeyCommand.inputDownArrow].map { input -> UIKeyCommand in
+                let command = UIKeyCommand(input: input, modifierFlags: [], action: #selector(keyCommand(_:)))
+                command.wantsPriorityOverSystemBehavior = true
+                return command
+            }
+        }
+        guard !marked.isComposing else { return nil }
         let inputs = [
             UIKeyCommand.inputEscape, UIKeyCommand.inputUpArrow, UIKeyCommand.inputDownArrow,
             UIKeyCommand.inputLeftArrow, UIKeyCommand.inputRightArrow,
@@ -289,7 +365,10 @@ final class TerminalInputView: UIView {
         default: return
         }
         let mods = TerminalKeyMapping.modifiers(command.modifierFlags)
-        if deduper.shouldDeliver(code, mods, from: .keyCommand, at: ProcessInfo.processInfo.systemUptime) {
+        guard deduper.shouldDeliver(code, mods, from: .keyCommand, at: ProcessInfo.processInfo.systemUptime) else { return }
+        if readOnly {
+            scrollViewOnly(TerminalKeyMapping.viewOnlyKey(.key(code, mods)))
+        } else {
             send(code, mods, hardware: true)
         }
     }

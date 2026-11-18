@@ -48,6 +48,9 @@ final class TerminalViewModel: ObservableObject {
     @Published private(set) var readOnly: Bool
     @Published private(set) var attaching = false
     @Published private(set) var hasSession = false
+    /// Why the screen cannot attach and "Reconnect" would not help: the host no longer knows
+    /// this device (`HostRevoked`), or its key changed (6.5). Nil otherwise.
+    @Published private(set) var failure: TerminalFailure?
     @Published var message: String?
     @Published var linkSheet: TerminalLinkSheet?
     @Published var pendingPaste: TerminalPendingPaste?
@@ -116,7 +119,8 @@ final class TerminalViewModel: ObservableObject {
     func start() {
         stopped = false
         CoreLifecycleBridge.shared.install(core: core)
-        if session == nil { attach() }
+        // A failure that a retry cannot fix (revoked, key changed) is not dialled again.
+        if session == nil && failure == nil { attach() }
         updateAnnouncer()
     }
 
@@ -173,10 +177,18 @@ final class TerminalViewModel: ObservableObject {
                 guard let self, generation == self.attachGeneration else { return }
                 self.attaching = false
                 self.attachTask = nil
-                self.message = TerminalStrings.message(for: error)
-                if case .KeyChanged? = error as? CoreError {
+                TerminalDiagnostics.log("attach failed: \(TerminalDiagnostics.describe(error))")
+                if HostRevoked.isRevokedError(error) {
+                    // Not retried: the overlay says so and leads back (no "Reconnect").
+                    self.message = nil
+                    self.failure = .revoked
+                    self.state = .ended(reason: HostRevoked.coreSentence)
+                } else if case .KeyChanged? = error as? CoreError {
+                    self.message = nil
+                    self.failure = .keyChanged
                     self.state = .ended(reason: TerminalStrings.fallback(.KeyChanged(host: host)))
                 } else {
+                    self.message = TerminalStrings.message(for: error)
                     self.state = .detached
                 }
             }
@@ -216,6 +228,9 @@ final class TerminalViewModel: ObservableObject {
         }
         handleLayout(attached.layout())
         handleState(attached.state())
+        // View only: the terminal keeps a hardware keyboard's focus so typing is swallowed
+        // there and does not reach the top bar (no soft keyboard shows).
+        if readOnly { view?.terminalInput.focusViewOnly() }
         if let pane = lastViewPane {
             attached.focusPane(pane: pane)
             lastViewPane = nil
@@ -229,6 +244,7 @@ final class TerminalViewModel: ObservableObject {
     }
 
     func surfaceFailed(_ error: Error) {
+        TerminalDiagnostics.log("renderer: surface failed: \(TerminalDiagnostics.describe(error))")
         message = TerminalStrings.message(for: error)
     }
 
@@ -241,13 +257,17 @@ final class TerminalViewModel: ObservableObject {
     private func attachSurface(_ surface: RenderSurface, to session: TerminalSession) {
         do {
             try session.attachSurface(surface: surface)
+            TerminalDiagnostics.log("renderer: backend \(surface.backend())")
         } catch {
+            TerminalDiagnostics.log("renderer: attach failed: \(TerminalDiagnostics.describe(error))")
             message = TerminalStrings.message(for: error)
         }
     }
 
-    /// The "Reconnect" button: a fresh attach.
+    /// The "Reconnect" button: a fresh attach. Offered only while the attachment is detached
+    /// and the core is not resuming it (see `sceneWillEnterForeground`).
     func reattach() {
+        guard failure == nil else { return }
         if let session {
             session.detachSurface()
             session.detach()
@@ -272,6 +292,7 @@ final class TerminalViewModel: ObservableObject {
             countdown = nil
         }
         if case .ended(let reason) = new {
+            if HostRevoked.matches(reason) { failure = .revoked }
             handleEnded(reason)
         }
         view?.terminalInput.connectionChanged(live: TerminalStrings.isLive(new))
@@ -352,11 +373,29 @@ final class TerminalViewModel: ObservableObject {
         return false
     }
 
+    /// "Reconnect" is offered for a detached attachment only: an ended session cannot be
+    /// re-attached, and a failure (`failure`) would be refused again.
+    var canReconnect: Bool { isDetached && failure == nil }
+
+    /// The overlay's sentence (ended, detached or failed); the bar keeps the short state.
+    var overlayText: String {
+        switch failure {
+        case .revoked?:
+            return TerminalStrings.revoked
+        case .keyChanged?:
+            return TerminalStrings.fallback(.KeyChanged(host: host))
+        case nil:
+            if case .ended(let reason) = state { return TerminalStrings.endedText(reason) }
+            return stateText
+        }
+    }
+
     var stateText: String {
         var left: Int?
         if case .reconnecting(_, let nextInMs) = state {
             left = ReconnectCountdown.secondsLeft(nextInMs: nextInMs, reportedAt: stateReportedAt, now: now)
         }
+        if failure == .keyChanged { return TerminalStrings.keyChanged }
         return TerminalStrings.state(state, secondsLeft: left)
     }
 
@@ -416,6 +455,20 @@ final class TerminalViewModel: ObservableObject {
     func scroll(pixels: Float) {
         guard pixels != 0 else { return }
         session?.scroll(pixels: pixels)
+    }
+
+    /// View-only sessions with a hardware keyboard: the up and down arrows scroll the local
+    /// history by lines (positive: towards older output), Page Up and Page Down by screens.
+    func scrollLines(_ lines: Int) {
+        let scale = view?.scale ?? 2
+        let lineHeight = max(cursorRect?.height ?? 0, 12)
+        scroll(pixels: Float(CGFloat(lines) * lineHeight * scale))
+    }
+
+    func scrollPages(_ pages: Int) {
+        let scale = view?.scale ?? 2
+        let height = max(view?.bounds.height ?? 0, 100)
+        scroll(pixels: Float(CGFloat(pages) * height * 0.9 * scale))
     }
 
     /// A tap: what the core decided (a click, the keyboard, a link).
@@ -643,10 +696,13 @@ final class TerminalViewModel: ObservableObject {
     }
 
     /// Back within the grace: nothing to do. After the core's grace detach: the core
-    /// re-attaches by itself (12.3) and sends a fresh snapshot. The shell attaches itself only
-    /// after its own detach (an early end of the background task) or when it holds no session,
-    /// and as a fallback when the core still reports the attachment detached a few seconds
-    /// later (`attach` is idempotent, so a late one does no harm).
+    /// re-attaches by itself on `onForeground` (12.3, its lifecycle contract) and reports
+    /// through the same attachment's events; this screen does NOT re-attach too, which would
+    /// detach the attachment the core is resuming and dial a second one (the defect the Android
+    /// app had). The shell attaches itself only after its own detach (an early end of the
+    /// background task, `graceEnded(early: true)`), after which the core does not re-attach.
+    /// If the core's re-attach fails, the state stays detached and the overlay offers
+    /// "Reconnect".
     private func sceneWillEnterForeground() {
         guard !stopped else { return }
         settings = core.settings()
@@ -656,21 +712,11 @@ final class TerminalViewModel: ObservableObject {
         }
         view?.terminalInput.settingsChanged()
         view?.surfaceView.retry()
-        if detachedForBackground || session == nil {
+        if detachedForBackground {
             detachedForBackground = false
             attach()
-        } else {
-            DispatchQueue.main.asyncAfter(deadline: .now() + Self.reattachFallbackDelay) { [weak self] in
-                MainActor.assumeIsolated {
-                    guard let self, !self.stopped, self.isDetached, self.attachTask == nil else { return }
-                    self.reattach()
-                }
-            }
         }
     }
-
-    /// How long the core gets to re-attach by itself before the screen's fallback does.
-    static let reattachFallbackDelay: TimeInterval = 3
 
     // MARK: - Preferences of this screen (not secrets; per device)
 

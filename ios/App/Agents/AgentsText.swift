@@ -55,19 +55,24 @@ enum AgentsText {
     }
 
     /// A plain sentence for an error thrown by a binding call. The core's messages are plain
-    /// sentences already (5.3 item 4); the rest get our own.
+    /// lower-case fragments (5.3 item 4), shown as sentences; the rest get our own.
     static func sentence(for error: Error) -> String {
         guard let error = error as? CoreError else { return UserMessage.text(for: error) }
+        if HostRevoked.isRevokedError(error) { return HostRevoked.sentence }
         switch error {
-        case .Invalid(let message), .Unreachable(let message), .Refused(let message),
+        case .Refused(let message):
+            let shown = UserMessage.asSentence(message)
+            return shown.isEmpty ? "The host refused the request." : shown
+        case .Invalid(let message), .Unreachable(let message),
              .Expired(let message), .Exists(let message), .Limited(let message):
-            return message.isEmpty ? genericFailure : message
+            let shown = UserMessage.asSentence(message)
+            return shown.isEmpty ? genericFailure : shown
         case .KeyChanged:
             return "This host's key changed. Forget the host and pair again."
         case .ReadOnly:
             return "This device is paired as view only."
         case .NotPaired:
-            return "This host is no longer paired."
+            return HostRevoked.sentence
         case .Platform:
             return "The phone could not complete this step. Try again."
         case .Storage:

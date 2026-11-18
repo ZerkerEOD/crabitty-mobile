@@ -26,6 +26,8 @@ enum Seams {
         if let core {
             PairFlowView(route: route, core: core) { host in
                 if let host {
+                    // Paired (again): a "no longer paired" mark for this host is gone.
+                    AppModel.shared.pairedAgain(host: host.id)
                     router.pairingFinished(host: host.id)
                 } else {
                     // A sync join, or "Done" without a pairing.

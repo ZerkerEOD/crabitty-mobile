@@ -90,7 +90,7 @@ struct PairFlowView: View {
             PairMessageView(
                 symbol: "xmark.shield",
                 title: "Not paired",
-                text: "The fingerprints differ, so nothing was sent to the host. Check that you typed the address of the right host, then start again with a new code.",
+                text: "The fingerprints differ, so this phone did not pair. Check that you typed the address of the right host, then start again with a new code.",
                 primary: ("Start again", { model.backToEntry() }), secondary: nil)
         case .paired(let host):
             PairMessageView(

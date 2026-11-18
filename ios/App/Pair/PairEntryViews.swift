@@ -101,7 +101,7 @@ struct PairPasteView: View {
 }
 
 /// 5.3 item 3, first half: the host's address and the 33-symbol code. "Check" dials the
-/// address and returns the fingerprint; nothing is sent until the comparison.
+/// address and returns the fingerprint; the proof is sent only after the comparison.
 struct PairShortCodeView: View {
     @ObservedObject var model: PairingModel
     @FocusState private var focus: Field?
@@ -111,7 +111,7 @@ struct PairShortCodeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Type the address and the short code your host shows. Nothing is sent until you have compared the fingerprint.")
+                Text("Type the address and the short code your host shows. Your phone connects to the host, then shows a fingerprint. Nothing else is sent until you confirm it matches.")
                     .font(.body)
                     .foregroundStyle(PlatformPalette.chalkDim)
 
@@ -140,7 +140,10 @@ struct PairShortCodeView: View {
                               prompt: Text("XXXXX-XXXXX-…").foregroundColor(PlatformPalette.chalkDim))
                         .font(.system(.body, design: .monospaced))
                         .keyboardType(.asciiCapable)
-                        .textInputAutocapitalization(.characters)
+                        // A one-time secret: no AutoFill category (no content type), no
+                        // autocorrection or capitalisation (typed in any case; upper-cased
+                        // by `PairText.normalizedCode`).
+                        .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .submitLabel(.go)
                         .focused($focus, equals: .code)

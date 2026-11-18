@@ -19,7 +19,7 @@ extension View {
     /// Shows `message` in an alert while it is not nil; OK clears it.
     func errorAlert(_ message: Binding<String?>) -> some View {
         alert(
-            "Something needs attention",
+            "That did not work",
             isPresented: Binding(
                 get: { message.wrappedValue != nil },
                 set: { shown in if !shown { message.wrappedValue = nil } }
@@ -108,7 +108,7 @@ struct CoreStatusBanner: View {
             .accessibilityElement(children: .combine)
         case .failed(let message):
             Label {
-                Text("The app could not start: \(message)")
+                Text("The app could not start. \(message)")
                     .foregroundStyle(AppPalette.chalk)
             } icon: {
                 Image(systemName: "exclamationmark.triangle.fill")

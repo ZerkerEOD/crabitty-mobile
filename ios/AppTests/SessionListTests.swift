@@ -47,6 +47,36 @@ final class SessionListModelTests: XCTestCase {
         XCTAssertEqual(model.sessions.count, 1)
     }
 
+    func testRevokedRefusalOffersPairAgainNotRetry() async {
+        let core = FakeSessionsCore(host: Fixtures.host(id: "h"), result: .failure(.Refused(detail: HostRevoked.coreSentence)))
+        let model = SessionListModel(hostID: "h", core: core)
+        await model.load()
+        XCTAssertTrue(model.revokedByError)
+        XCTAssertNil(model.errorMessage, "no raw error with Try again")
+        XCTAssertTrue(model.sessions.isEmpty)
+        // Paired again: the next load succeeds and the mark goes.
+        core.result = .success([Fixtures.session()])
+        await model.load()
+        XCTAssertFalse(model.revokedByError)
+        XCTAssertEqual(model.sessions.count, 1)
+    }
+
+    func testNotPairedIsRevokedToo() async {
+        let core = FakeSessionsCore(host: Fixtures.host(id: "h"), result: .failure(.NotPaired(host: "h")))
+        let model = SessionListModel(hostID: "h", core: core)
+        await model.load()
+        XCTAssertTrue(model.revokedByError)
+    }
+
+    func testRemoveHostForgetsOnThisPhoneOnly() async {
+        let core = FakeSessionsCore(host: Fixtures.host(id: "h"), result: .failure(.NotPaired(host: "h")))
+        let model = SessionListModel(hostID: "h", core: core)
+        let done = await model.removeHost()
+        XCTAssertTrue(done)
+        XCTAssertEqual(core.forgotten.map { $0.id }, ["h"])
+        XCTAssertEqual(core.forgotten.map { $0.tellHost }, [false])
+    }
+
     func testStubCoreIsUsable() async {
         let core = FakeSessionsCore(host: Fixtures.host(id: "h"), result: .failure(.NotImplemented))
         let model = SessionListModel(hostID: "h", core: core)

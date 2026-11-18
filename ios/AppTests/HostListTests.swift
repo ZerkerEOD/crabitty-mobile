@@ -50,6 +50,13 @@ final class HostBadgesTests: XCTestCase {
 
     func testRevokedAlert() {
         XCTAssertEqual(HostBadges.make(host: Fixtures.host(), alert: .revoked, nowMs: 0).warnings, [.revoked])
+        XCTAssertEqual(HostBadges.Warning.revoked.text, "No longer paired")
+    }
+
+    func testRevokedMarkOutlivesALaterAlert() {
+        // The app keeps revoked hosts apart: a later push failure must not hide the mark.
+        let badges = HostBadges.make(host: Fixtures.host(push: .off), alert: .pushFailed(reason: "x"), nowMs: 0, revoked: true)
+        XCTAssertEqual(badges.warnings, [.revoked])
     }
 }
 
@@ -136,5 +143,25 @@ final class HostListModelTests: XCTestCase {
         await model.forget(Fixtures.host(), tellHost: true)
         XCTAssertTrue(model.hosts.isEmpty)
         XCTAssertFalse(model.hasCore)
+    }
+}
+
+@MainActor
+final class RevokedHostsTests: XCTestCase {
+    func testRevokedMarkOutlivesLaterAlertsAndClearsOnPairing() {
+        let app = AppModel(router: AppRouter())
+        app.hostAlert(host: "h", alert: .revoked)
+        app.hostAlert(host: "h", alert: .pushFailed(reason: "x"))
+        XCTAssertTrue(app.revokedHosts.contains("h"))
+        app.pairedAgain(host: "h")
+        XCTAssertFalse(app.revokedHosts.contains("h"))
+        XCTAssertNil(app.hostAlerts["h"])
+    }
+
+    func testRemovingTheHostDropsItsMark() {
+        let app = AppModel(router: AppRouter())
+        app.hostAlert(host: "h", alert: .revoked)
+        app.clearAlerts(host: "h")
+        XCTAssertTrue(app.revokedHosts.isEmpty)
     }
 }

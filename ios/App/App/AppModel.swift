@@ -24,6 +24,10 @@ final class AppModel: ObservableObject {
     @Published private(set) var hostsRevision = 0
     /// The latest alert per host (`HostAlert`), shown as badges in the host list.
     @Published private(set) var hostAlerts: [String: HostAlert] = [:]
+    /// Hosts that refused this device as not paired (`HostAlert.revoked`) since the process
+    /// started. Kept apart from `hostAlerts`, which holds only the latest alert: a later alert
+    /// (a push failure) must not hide it. Cleared when the host is paired again or removed.
+    @Published private(set) var revokedHosts: Set<String> = []
     /// The latest theme sync status pushed by the core.
     @Published private(set) var syncInfo: SyncInfo?
 
@@ -100,12 +104,16 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// 5.9: the last screen (host, session) comes back after the OS killed the app. Not while
-    /// the splash shows; then when it ends.
+    /// 5.9: the last screen (host, session) comes back after the OS killed the app: the host's
+    /// session list, then the terminal above it, so "Back" leads to the list. Not while the
+    /// splash shows (then when it ends); once per process; not when a tapped notification
+    /// opened the app (that route wins, `RootView`). Leaving a terminal detaches, and the core
+    /// then clears its last view, so a later start opens the host list.
     private func restoreLastViewIfNeeded() {
         guard !restoredLastView, let core, !router.showingSplash else { return }
         restoredLastView = true
-        guard router.path.isEmpty, let last = core.lastView() else { return }
+        guard router.path.isEmpty, PushCoordinator.shared.pendingLink == nil,
+              let last = core.lastView() else { return }
         guard core.host(id: last.host) != nil else { return }
         router.show([.sessions(host: last.host), .terminal(host: last.host, session: last.session)])
     }
@@ -117,7 +125,17 @@ final class AppModel: ObservableObject {
     }
 
     func hostAlert(host: String, alert: HostAlert) {
+        // An alert about a host that is gone (forgotten meanwhile) is not kept.
+        if let core, core.host(id: host) == nil { return }
+        if alert == .revoked { revokedHosts.insert(host) }
         hostAlerts[host] = alert
+        hostsRevision += 1
+    }
+
+    /// A pairing with `host` succeeded: its old alerts (revoked, key changed) no longer apply.
+    func pairedAgain(host: String) {
+        revokedHosts.remove(host)
+        hostAlerts[host] = nil
         hostsRevision += 1
     }
 
@@ -125,12 +143,15 @@ final class AppModel: ObservableObject {
         syncInfo = info
     }
 
-    /// After "Forget all hosts and keys" or "Forget host": drops the alerts kept for them.
+    /// After "Forget all hosts and keys", "Forget host" or "Remove host": drops the alerts and
+    /// the revoked marks kept for them.
     func clearAlerts(host: String? = nil) {
         if let host {
             hostAlerts[host] = nil
+            revokedHosts.remove(host)
         } else {
             hostAlerts.removeAll()
+            revokedHosts.removeAll()
         }
         hostsRevision += 1
     }

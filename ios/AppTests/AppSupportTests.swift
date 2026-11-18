@@ -9,6 +9,23 @@ final class UserMessageTests: XCTestCase {
 
     func testEmptyMessagesGetASentence() {
         XCTAssertEqual(UserMessage.text(for: CoreError.unreachable("")), "The host could not be reached.")
+        XCTAssertEqual(UserMessage.text(for: CoreError.refused("  ")), "The host refused the request.")
+    }
+
+    func testCoreFragmentsBecomeSentences() {
+        XCTAssertEqual(UserMessage.text(for: CoreError.unreachable("the host did not answer")), "The host did not answer.")
+        XCTAssertEqual(UserMessage.asSentence("the session ended"), "The session ended.")
+        XCTAssertEqual(UserMessage.asSentence("Done!"), "Done!")
+        XCTAssertEqual(UserMessage.asSentence("  "), "")
+    }
+
+    func testRevokedHostSentence() {
+        XCTAssertEqual(UserMessage.text(for: CoreError.refused(HostRevoked.coreSentence)), HostRevoked.sentence)
+        XCTAssertEqual(UserMessage.text(for: CoreError.NotPaired(host: "h")), HostRevoked.sentence)
+        XCTAssertTrue(HostRevoked.matches("This device is no longer paired with this host: pair again or remove it."))
+        XCTAssertFalse(HostRevoked.matches("the host refused the request"))
+        XCTAssertTrue(HostRevoked.isRevokedError(CoreError.NotPaired(host: "h")))
+        XCTAssertFalse(HostRevoked.isRevokedError(CoreError.refused("busy")))
     }
 
     func testCasesWithoutMessage() {
@@ -34,6 +51,16 @@ final class AboutInfoTests: XCTestCase {
         XCTAssertEqual(info.productName, Brand.productName)
         XCTAssertEqual(info.creditLine, Brand.creditLine)
         XCTAssertEqual(info.licence, "Apache License 2.0")
+    }
+
+    func testCoreVersionShownOnlyWhenItDiffers() {
+        func info(_ app: String, _ core: String?) -> AboutInfo {
+            AboutInfo(productName: "P", appVersion: app, build: "7", coreVersion: core, creditLine: "c", licence: "l")
+        }
+        XCTAssertNil(info("1.2.0", "1.2.0").coreLine)
+        XCTAssertNil(info("1.2.0", nil).coreLine)
+        XCTAssertEqual(info("1.2.0", "1.3.0").coreLine, "Core 1.3.0")
+        XCTAssertEqual(info("1.2.0", "1.2.0").versionText, "Version 1.2.0 (7)")
     }
 
     func testDiagnosticsWithAndWithoutCore() {

@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Settings (mobile.md 5.8): relay URL, appearance, privacy, notifications, theme sync, this
-/// device, About. Labels follow section 16: the relay field says "Relay URL" and that access is
-/// part of the URL, nothing else.
+/// device, About. Labels follow section 16: the relay field says "Relay URL" and how an access
+/// code goes into it, nothing else.
 struct SettingsScreen: View {
     let status: AppModel.CoreStatus
 
@@ -22,7 +22,8 @@ struct SettingsScreen: View {
     init(core: SettingsCore?, status: AppModel.CoreStatus) {
         self.status = status
         _model = StateObject(wrappedValue: SettingsModel(
-            core: core, push: PushCoordinator.shared, lock: AppModel.shared.lock))
+            core: core, push: PushCoordinator.shared, lock: AppModel.shared.lock,
+            keyExists: { DeviceKeySigner().hasKey(alias: DeviceKeySigner.identityAlias) }))
     }
 
     var body: some View {
@@ -121,7 +122,7 @@ struct SettingsScreen: View {
         } header: {
             Text("Relay URL")
         } footer: {
-            Text("Access is part of the URL if your relay needs it.")
+            Text("If your relay gave you an access code, include it in the URL: https://CODE@host")
         }
     }
 
@@ -319,7 +320,7 @@ struct SettingsScreen: View {
                     .appRow()
             }
             if let hardware = model.hardware {
-                LabeledContent("Key storage", value: SettingsText.hardwareText(hardware))
+                LabeledContent("Key storage", value: SettingsText.keyStorageText(hardware, hasKey: model.hasDeviceKey))
                     .appRow()
             }
             Button("Forget all hosts and keys", role: .destructive) {
@@ -344,8 +345,9 @@ struct SettingsScreen: View {
     }
 }
 
-/// A URL field without autocorrection or autocapitalisation. URLs may carry a credential
-/// (5.8): once saved, the screen shows only the core's redacted form and clears the field.
+/// A URL field without autocorrection or autocapitalisation. URLs and join codes may carry a
+/// credential (5.8): no content type (nothing offered for AutoFill), and once saved the screen
+/// shows only the core's redacted form and clears the field.
 private struct URLField: View {
     let title: String
     @Binding var text: String
@@ -353,7 +355,6 @@ private struct URLField: View {
     var body: some View {
         TextField(title, text: $text, axis: .vertical)
             .keyboardType(.URL)
-            .textContentType(.URL)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .lineLimit(1...3)

@@ -1,7 +1,8 @@
 import Foundation
 
 /// A host's session list (mobile.md 5.4) over `SessionsCore`: `sessions(host)` over the host's
-/// preferred route. A host whose key changed is never contacted (6.5).
+/// preferred route. A host whose key changed is never contacted (6.5). A host that no longer
+/// knows this device (`HostRevoked`) offers "Pair again" and "Remove host", not "Try again".
 @MainActor
 final class SessionListModel: ObservableObject {
     @Published private(set) var host: HostSummary?
@@ -10,6 +11,9 @@ final class SessionListModel: ObservableObject {
     @Published private(set) var loadedOnce = false
     /// The last load's failure, shown inline with "Try again".
     @Published private(set) var errorMessage: String?
+    /// The last load failed because the host no longer knows this device (`HostRevoked`). The
+    /// screen also reads the app's `revokedHosts` (the core's `HostAlert.revoked`).
+    @Published private(set) var revokedByError = false
 
     let hostID: String
     private let core: SessionsCore?
@@ -38,8 +42,10 @@ final class SessionListModel: ObservableObject {
 
     var hostMissing: Bool { core != nil && host == nil }
 
+    /// Reads the host and its sessions. A load already running is not doubled (the first
+    /// appearance, a return from a terminal and pull to refresh can overlap).
     func load() async {
-        guard let core else { return }
+        guard let core, !loading else { return }
         host = core.host(id: hostID)
         guard let host else {
             sessions = []
@@ -59,8 +65,13 @@ final class SessionListModel: ObservableObject {
             let list = try await core.sessions(host: hostID)
             sessions = Self.ordered(list)
             errorMessage = nil
+            revokedByError = false
         } catch let error as CoreError {
-            if case .KeyChanged = error {
+            if HostRevoked.isRevokedError(error) {
+                sessions = []
+                errorMessage = nil
+                revokedByError = true
+            } else if case .KeyChanged = error {
                 // The core marked the host; re-read it so the screen shows the key-changed notice.
                 self.host = core.host(id: hostID)
                 sessions = []
@@ -70,6 +81,19 @@ final class SessionListModel: ObservableObject {
             }
         } catch {
             errorMessage = UserMessage.text(for: error)
+        }
+    }
+
+    /// "Remove host" for a host that no longer knows this device: forgotten on this phone only
+    /// (the host already dropped it). True when done.
+    func removeHost() async -> Bool {
+        guard let core else { return false }
+        do {
+            try await core.forgetHost(id: hostID, tellHost: false)
+            return true
+        } catch {
+            errorMessage = UserMessage.text(for: error)
+            return false
         }
     }
 

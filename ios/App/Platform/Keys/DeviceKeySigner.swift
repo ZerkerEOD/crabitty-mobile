@@ -18,6 +18,9 @@ final class DeviceKeySigner: PlatformSigner, @unchecked Sendable {
     private let enclaveAvailable: Bool
     private let lock = NSLock()
 
+    /// The alias the core uses for the device key (mobile.md 6.1).
+    static let identityAlias = "device-identity"
+
     init(accessGroup: String? = KeychainAccessGroup.resolved,
          enclaveAvailable: Bool = SecureEnclave.isAvailable) {
         self.accessGroup = accessGroup
@@ -60,6 +63,12 @@ final class DeviceKeySigner: PlatformSigner, @unchecked Sendable {
         guard status == errSecSuccess || status == errSecItemNotFound else {
             throw PlatformErrors.from(status, operation: "deleting the device key")
         }
+    }
+
+    /// Whether a key exists for `alias`; nothing is created (the settings screen's "Key
+    /// storage" says "No key yet" before the first pairing). A failed lookup counts as none.
+    func hasKey(alias: String) -> Bool {
+        (try? lockedExistingKey(alias: alias)) != nil
     }
 
     func hardwareLevel(alias: String) -> HardwareLevel {

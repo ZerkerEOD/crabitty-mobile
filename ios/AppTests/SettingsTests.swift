@@ -151,6 +151,18 @@ final class SettingsModelTests: XCTestCase {
         XCTAssertTrue(p.clipboardClear)
         XCTAssertEqual(p.osc52, .ask)
     }
+
+    func testKeyStorageClaimsNothingBeforeAKeyExists() {
+        var exists = false
+        let model = SettingsModel(core: FakeSettingsCore(), keyExists: { exists })
+        model.reload()
+        XCTAssertEqual(model.hasDeviceKey, false)
+        XCTAssertEqual(SettingsText.keyStorageText(.secureEnclave, hasKey: model.hasDeviceKey), "No key yet")
+        exists = true
+        model.revealFingerprint()
+        XCTAssertEqual(SettingsText.keyStorageText(.secureEnclave, hasKey: model.hasDeviceKey), "Secure Enclave")
+        XCTAssertEqual(SettingsText.keyStorageText(.software, hasKey: nil), "Software (not hardware-backed)")
+    }
 }
 
 /// Records the settings screen's calls into push.

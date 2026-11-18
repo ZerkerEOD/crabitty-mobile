@@ -13,6 +13,8 @@ protocol HostsCore: AnyObject {
 protocol SessionsCore: AnyObject {
     func host(id: String) -> HostSummary?
     func sessions(host: String) async throws -> [SessionSummary]
+    /// "Remove host" of a host that no longer knows this device.
+    func forgetHost(id: String, tellHost: Bool) async throws
 }
 
 protocol SettingsCore: AnyObject {

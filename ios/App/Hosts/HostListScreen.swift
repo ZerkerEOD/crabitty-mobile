@@ -86,7 +86,12 @@ struct HostListScreen: View {
     // MARK: rows
 
     private func row(_ host: HostSummary) -> some View {
-        let badges = HostBadges.make(host: host, alert: app.hostAlerts[host.id], nowMs: HostBadges.nowMs())
+        let badges = HostBadges.make(
+            host: host,
+            alert: app.hostAlerts[host.id],
+            nowMs: HostBadges.nowMs(),
+            revoked: app.revokedHosts.contains(host.id)
+        )
         return NavigationLink(value: Route.sessions(host: host.id)) {
             HostRow(name: HostListModel.displayName(host), badges: badges, lastConnectedMs: host.lastConnectedMs)
         }

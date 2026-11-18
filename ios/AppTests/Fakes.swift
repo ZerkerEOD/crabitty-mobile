@@ -114,7 +114,14 @@ final class FakeSessionsCore: SessionsCore {
         self.result = result
     }
 
+    private(set) var forgotten: [(id: String, tellHost: Bool)] = []
+
     func host(id: String) -> HostSummary? { hostSummary }
+
+    func forgetHost(id: String, tellHost: Bool) async throws {
+        forgotten.append((id, tellHost))
+        hostSummary = nil
+    }
 
     func sessions(host: String) async throws -> [SessionSummary] {
         calls += 1

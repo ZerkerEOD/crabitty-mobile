@@ -242,4 +242,33 @@ final class TerminalKeyMappingTests: XCTestCase {
         XCTAssertTrue(d.shouldDeliver(.escape, none, from: .keyCommand, at: 1.0))
         XCTAssertTrue(d.shouldDeliver(.escape, none, from: .presses, at: 1.2))
     }
+
+    // MARK: View-only sessions with a hardware keyboard
+
+    private func viewOnly(_ usage: Int, _ chars: String = "", _ flags: UIKeyModifierFlags = []) -> TerminalKeyMapping.ViewOnlyKey {
+        TerminalKeyMapping.viewOnlyKey(
+            TerminalKeyMapping.hardwareAction(hidUsage: usage, charactersIgnoringModifiers: chars, flags: flags, composing: false))
+    }
+
+    func testViewOnlySwallowsTyping() {
+        XCTAssertEqual(viewOnly(0x28), .swallow, "Return must not press a button of the top bar")
+        XCTAssertEqual(viewOnly(0x29), .swallow, "Escape must not close the screen")
+        XCTAssertEqual(viewOnly(0x2A), .swallow)
+        XCTAssertEqual(viewOnly(0x3A), .swallow)
+        XCTAssertEqual(viewOnly(0x06, "c", .control), .swallow)
+    }
+
+    func testViewOnlyArrowsScrollLocally() {
+        XCTAssertEqual(viewOnly(0x52), .scrollLines(1))
+        XCTAssertEqual(viewOnly(0x51), .scrollLines(-1))
+        XCTAssertEqual(viewOnly(0x4B), .scrollPages(1))
+        XCTAssertEqual(viewOnly(0x4E), .scrollPages(-1))
+    }
+
+    func testViewOnlyLeavesSystemKeysToTheSystem() {
+        XCTAssertEqual(viewOnly(0x19, "v", .command), .system, "Command shortcuts still work")
+        XCTAssertEqual(viewOnly(0x04, "a"), .system, "printable text reaches insertText, which drops it")
+        XCTAssertEqual(viewOnly(0x2B), .system, "Tab moves the focus")
+        XCTAssertEqual(viewOnly(0x50), .system)
+    }
 }

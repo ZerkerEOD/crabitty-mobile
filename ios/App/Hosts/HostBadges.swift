@@ -28,7 +28,7 @@ struct HostBadges: Equatable {
             case .keyChanged: return "Key changed"
             case .hostedExpired: return "Hosted route expired"
             case .notificationsNotSetUp: return "Notifications not set up"
-            case .revoked: return "Removed by the host"
+            case .revoked: return "No longer paired"
             }
         }
 
@@ -38,14 +38,14 @@ struct HostBadges: Equatable {
             case .keyChanged:
                 return UserMessage.keyChanged
             case .hostedExpired:
-                return "The hosted route's ticket expired: the host cannot be reached through the hosted channel until it is renewed."
+                return "The hosted route's ticket expired. The host cannot be reached over the hosted route until the ticket is renewed."
             case .notificationsNotSetUp(let reason):
-                if let reason, !reason.isEmpty {
-                    return "Notifications are not set up: \(reason)"
+                if let reason, !UserMessage.asSentence(reason).isEmpty {
+                    return "Notifications are not set up. \(UserMessage.asSentence(reason))"
                 }
                 return "Notifications are not set up for this host."
             case .revoked:
-                return "This phone was removed from the host's devices. Pair it again to reconnect."
+                return HostRevoked.sentence
             }
         }
     }
@@ -54,7 +54,9 @@ struct HostBadges: Equatable {
     let role: DeviceRole
     let warnings: [Warning]
 
-    static func make(host: HostSummary, alert: HostAlert?, nowMs: UInt64) -> HostBadges {
+    /// `revoked`: the host refused this device as not paired (`AppModel.revokedHosts`); the
+    /// latest `alert` may be a later one.
+    static func make(host: HostSummary, alert: HostAlert?, nowMs: UInt64, revoked: Bool = false) -> HostBadges {
         let route: RouteBadge?
         switch (!host.endpoints.isEmpty, host.hosted) {
         case (true, true): route = .both
@@ -64,11 +66,11 @@ struct HostBadges: Equatable {
         }
 
         var warnings: [Warning] = []
+        if revoked || alert == .revoked {
+            warnings.append(.revoked)
+        }
         if host.keyChanged || alert == .keyChanged {
             warnings.append(.keyChanged)
-        }
-        if alert == .revoked {
-            warnings.append(.revoked)
         }
         let ticketGone = host.ticketExpiresMs.map { $0 <= nowMs } ?? false
         if host.hosted && (ticketGone || alert == .ticketExpired) {

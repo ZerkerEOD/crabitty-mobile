@@ -41,11 +41,11 @@ final class AgentsViewModelTests: XCTestCase {
     func testCoreMessagesAreShownAndOthersGetOwnSentences() {
         XCTAssertEqual(AgentsText.sentence(for: CoreError.unreachable("The host cannot be reached.")),
                        "The host cannot be reached.")
-        XCTAssertEqual(AgentsText.sentence(for: CoreError.refused("")), AgentsText.genericFailure)
+        XCTAssertEqual(AgentsText.sentence(for: CoreError.refused("")), "The host refused the request.")
         XCTAssertEqual(AgentsText.sentence(for: CoreError.internalFailure("panic at api.rs:12")),
                        AgentsText.genericFailure)
         XCTAssertEqual(AgentsText.sentence(for: CoreError.NotImplemented), AgentsText.notAvailable)
-        XCTAssertEqual(AgentsText.sentence(for: CoreError.NotPaired(host: "h1")), "This host is no longer paired.")
+        XCTAssertEqual(AgentsText.sentence(for: CoreError.NotPaired(host: "h1")), HostRevoked.sentence)
         struct Other: Error {}
         XCTAssertEqual(AgentsText.sentence(for: Other()), AgentsText.genericFailure)
     }

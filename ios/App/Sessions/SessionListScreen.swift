@@ -3,14 +3,19 @@ import SwiftUI
 /// A host's sessions (mobile.md 5.4): name, tabs and panes, size, attached clients, last
 /// attach, dormant and tmux markers. Tap attaches (IOSTERM's terminal screen); "New session"
 /// for read-write and admin pairings; an "Agents" entry (IOSAGENTS). A host whose key changed
-/// is not contacted and the screen says how to pair again.
+/// is not contacted and the screen says how to pair again. A host that no longer knows this
+/// device shows "Pair again" and "Remove host" instead of an error with "Try again". The list
+/// is read again when the screen comes back (from a terminal: sizes, clients and "last
+/// attached" changed).
 struct SessionListScreen: View {
     let status: AppModel.CoreStatus
 
+    @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var router: AppRouter
     @StateObject private var model: SessionListModel
     @State private var askingName = false
     @State private var newName = ""
+    @State private var appearedBefore = false
 
     init(hostID: String, core: SessionsCore?, status: AppModel.CoreStatus) {
         self.status = status
@@ -26,7 +31,7 @@ struct SessionListScreen: View {
             }
             if model.hostMissing {
                 Section {
-                    Text("This host is no longer paired with this phone.")
+                    Text("This host was removed from this phone.")
                         .foregroundStyle(AppPalette.chalk)
                         .appRow()
                     Button("Back to hosts") { router.popToRoot() }
@@ -35,6 +40,8 @@ struct SessionListScreen: View {
                 }
             } else if model.keyChanged {
                 keyChangedSection
+            } else if revoked {
+                revokedSection
             } else {
                 Section {
                     NavigationLink(value: Route.agents(host: model.hostID)) {
@@ -50,7 +57,7 @@ struct SessionListScreen: View {
         .navigationTitle(model.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if model.canCreate {
+            if model.canCreate && !revoked {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         newName = ""
@@ -63,6 +70,18 @@ struct SessionListScreen: View {
             }
         }
         .task { await model.load() }
+        .onAppear {
+            // The first appearance is the screen's start, which `.task` reads.
+            if appearedBefore {
+                Task { await model.load() }
+            } else {
+                appearedBefore = true
+            }
+        }
+        .onChange(of: app.revokedHosts.contains(model.hostID)) { was, now in
+            // Paired again (the mark is gone): read the sessions.
+            if was && !now { Task { await model.load() } }
+        }
         .refreshable { await model.load() }
         .alert("New session", isPresented: $askingName) {
             TextField("Name (optional)", text: $newName)
@@ -114,6 +133,50 @@ struct SessionListScreen: View {
             }
         } header: {
             Text("Sessions")
+        }
+    }
+
+    /// The host no longer knows this device: the core's mark (`HostAlert.revoked`) or the
+    /// refusal of the last load.
+    private var revoked: Bool {
+        model.revokedByError || app.revokedHosts.contains(model.hostID)
+    }
+
+    private var revokedSection: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 10) {
+                Label {
+                    Text("No longer paired")
+                        .font(.headline)
+                        .foregroundStyle(AppPalette.chalk)
+                } icon: {
+                    Image(systemName: "person.crop.circle.badge.xmark")
+                        .foregroundStyle(AppPalette.crimsonBright)
+                }
+                Text("\(model.title) removed this phone, so it cannot connect any more. Pair again to use this host, or remove it from this phone.")
+                    .foregroundStyle(AppPalette.chalk)
+                if let message = model.errorMessage {
+                    Text(message)
+                        .font(.subheadline)
+                        .foregroundStyle(AppPalette.chalkDim)
+                }
+            }
+            .padding(.vertical, 6)
+            .accessibilityElement(children: .combine)
+            .appRow()
+            Button("Pair again") { router.open(.pairScan) }
+                .frame(minHeight: 44)
+                .appRow()
+            Button("Remove host", role: .destructive) {
+                Task {
+                    if await model.removeHost() {
+                        app.clearAlerts(host: model.hostID)
+                        router.popToRoot()
+                    }
+                }
+            }
+            .frame(minHeight: 44)
+            .appRow()
         }
     }
 

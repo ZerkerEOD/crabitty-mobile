@@ -10,6 +10,9 @@ final class SettingsModel: ObservableObject {
     @Published private(set) var syncInfo: SyncInfo?
     @Published private(set) var fingerprint: String?
     @Published private(set) var hardware: HardwareLevel?
+    /// Whether the device key exists (it is made at the first pairing, 6.1); nil when the
+    /// screen cannot tell. Before it exists, "Key storage" claims no hardware.
+    @Published private(set) var hasDeviceKey: Bool?
     @Published private(set) var busy = false
     @Published var errorMessage: String?
     /// A short confirmation ("Saved", "Synced"), cleared by the screen.
@@ -21,11 +24,15 @@ final class SettingsModel: ObservableObject {
     private let push: PushControl?
     /// The app lock (IOSPLAT's `AppLock`, owned by `AppModel`).
     private let lock: AppLock?
+    /// Asks the keychain whether the device key exists, without making it (IOSPLAT's
+    /// `DeviceKeySigner.hasKey`).
+    private let keyExists: (() -> Bool)?
 
-    init(core: SettingsCore?, push: PushControl? = nil, lock: AppLock? = nil) {
+    init(core: SettingsCore?, push: PushControl? = nil, lock: AppLock? = nil, keyExists: (() -> Bool)? = nil) {
         self.core = core
         self.push = push
         self.lock = lock
+        self.keyExists = keyExists
         self.settings = core?.settings() ?? Self.placeholder
     }
 
@@ -56,6 +63,7 @@ final class SettingsModel: ObservableObject {
         themes = core.themes()
         syncInfo = core.syncInfo()
         hardware = core.deviceHardware()
+        hasDeviceKey = keyExists?()
     }
 
     /// Applies one change and saves it.
@@ -213,6 +221,7 @@ final class SettingsModel: ObservableObject {
             errorMessage = UserMessage.text(for: error)
         }
         hardware = core.deviceHardware()
+        hasDeviceKey = keyExists?()
     }
 
     /// "Forget all hosts and keys" (6.4). True when done.

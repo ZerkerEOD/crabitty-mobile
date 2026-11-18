@@ -25,8 +25,16 @@ struct AboutInfo: Equatable {
         )
     }
 
+    /// The app's version from the bundle (`CFBundleShortVersionString`, the build number).
     var versionText: String {
         "Version \(appVersion) (\(build))"
+    }
+
+    /// The core library's version on a line of its own, only when it differs from the app's
+    /// (one line when they are equal, the normal case of a release).
+    var coreLine: String? {
+        guard let coreVersion, coreVersion != appVersion else { return nil }
+        return "Core \(coreVersion)"
     }
 
     /// "Copy diagnostics": the core's redacted text (versions, GPU backend, counts; no host

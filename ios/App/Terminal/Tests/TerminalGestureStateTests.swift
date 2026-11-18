@@ -223,6 +223,23 @@ final class TerminalGestureStateTests: XCTestCase {
         XCTAssertEqual(TerminalStrings.message(for: CocoaError(.fileNoSuchFile)), "Something went wrong. Try again.")
         // Never the debug form of the enum.
         XCTAssertFalse(TerminalStrings.message(for: CoreError.KeyChanged(host: "00ff")).contains("KeyChanged"))
+        // The core's lower-case fragments are shown as sentences.
+        XCTAssertEqual(TerminalStrings.message(for: CoreError.unreachable("the host did not answer")),
+                       "The host did not answer.")
+        XCTAssertEqual(TerminalStrings.message(for: CoreError.refused("")), "The host refused the request.")
+    }
+
+    func testEndedReasonIsASentence() {
+        XCTAssertEqual(TerminalStrings.state(.ended(reason: "the session ended"), secondsLeft: nil), "Session ended")
+        XCTAssertEqual(TerminalStrings.endedText("the session ended"), "The session ended.")
+        XCTAssertEqual(TerminalStrings.endedText(""), "The session ended.")
+    }
+
+    func testRevokedHostIsNotPairedWithoutRetry() {
+        XCTAssertEqual(TerminalStrings.state(.ended(reason: HostRevoked.coreSentence), secondsLeft: nil), "Not paired")
+        XCTAssertEqual(TerminalStrings.endedText(HostRevoked.coreSentence), TerminalStrings.revoked)
+        XCTAssertEqual(TerminalStrings.message(for: CoreError.refused(HostRevoked.coreSentence)), TerminalStrings.revoked)
+        XCTAssertEqual(TerminalStrings.message(for: CoreError.NotPaired(host: "h")), TerminalStrings.revoked)
     }
 
     func testPasteTitle() {

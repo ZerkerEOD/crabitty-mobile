@@ -99,6 +99,7 @@ final class TerminalSurfaceView: UIView {
             appliedSize = px
             appliedScale = s
             made.setVisible(visible: wantsVisible)
+            TerminalDiagnostics.log("renderer: backend \(made.backend()), \(px.width)x\(px.height)")
             onSurfaceCreated?(made)
         } catch {
             // Not retried on every layout; `retry()` clears the mark (for example when the

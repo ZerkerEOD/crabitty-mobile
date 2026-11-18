@@ -223,17 +223,26 @@ private struct TerminalMessageBar: View {
 
 // MARK: - Ended or detached
 
+/// Ended: the reason and "Back". Detached: "Reconnect" and "Back". A host that no longer
+/// knows this device, or whose key changed: the sentence and "Back" only (a retry would be
+/// refused again; the session list offers pairing again).
 private struct TerminalEndedOverlay: View {
     @ObservedObject var model: TerminalViewModel
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(spacing: 16) {
-            Text(model.stateText)
+            Text(model.overlayText)
                 .font(.headline)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Color(rgb: Brand.Palette.chalk))
-            Button(TerminalStrings.reattach) { model.reattach() }
-                .buttonStyle(.borderedProminent)
+            if model.canReconnect {
+                Button(TerminalStrings.reattach) { model.reattach() }
+                    .buttonStyle(.borderedProminent)
+                    .frame(minHeight: 44)
+            }
+            Button(TerminalStrings.back) { dismiss() }
+                .buttonStyle(.bordered)
                 .frame(minHeight: 44)
         }
         .padding(24)

@@ -50,6 +50,13 @@ enum SettingsText {
         }
     }
 
+    /// Where the device key lives. Before a key exists (`hasKey == false`) nothing is claimed:
+    /// the core reports where it would be created. `nil`: not known, the level is shown.
+    static func keyStorageText(_ level: HardwareLevel, hasKey: Bool?) -> String {
+        if hasKey == false { return "No key yet" }
+        return hardwareText(level)
+    }
+
     static func osc52Text(_ policy: Osc52Policy) -> String {
         switch policy {
         case .ask: return "Ask"

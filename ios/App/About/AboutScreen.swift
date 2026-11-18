@@ -23,8 +23,8 @@ struct AboutScreen: View {
                         .foregroundStyle(AppPalette.chalk)
                     Text(info.versionText)
                         .foregroundStyle(AppPalette.chalkDim)
-                    if let core = info.coreVersion {
-                        Text("Core \(core)")
+                    if let core = info.coreLine {
+                        Text(core)
                             .font(.footnote)
                             .foregroundStyle(AppPalette.chalkDim)
                     }

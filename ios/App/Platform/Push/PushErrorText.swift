@@ -20,7 +20,9 @@ enum PushErrorText {
             return "The relay could not be reached. Notifications will be set up at the next connection."
         case let .Invalid(message), let .Refused(message), let .Expired(message), let .Exists(message),
              let .Limited(message), let .Platform(message), let .Storage(message), let .Internal(message):
-            return message.isEmpty ? generic : message
+            // The core's lower-case fragment, shown as a sentence.
+            let shown = UserMessage.asSentence(message)
+            return shown.isEmpty ? generic : shown
         case .KeyChanged:
             return "A host's key changed. Pair with it again to receive its notifications."
         case .NotPaired:
