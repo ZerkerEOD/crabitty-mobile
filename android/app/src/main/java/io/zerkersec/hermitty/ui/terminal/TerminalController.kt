@@ -165,6 +165,8 @@ class TerminalController(
     private val scope: CoroutineScope,
     private val post: (() -> Unit) -> Unit,
     private val clock: () -> Long,
+    /** Debug builds: a line for the developer log (the failing step, never terminal content). */
+    private val diagnostic: (String) -> Unit = {},
 ) {
     private val _state = MutableStateFlow(TerminalUiState())
     val state: StateFlow<TerminalUiState> = _state.asStateFlow()
@@ -288,7 +290,12 @@ class TerminalController(
 
     // ------------------------------------------------------------------ lifecycle (12.2)
 
-    /** ON_START of the screen. A session the core detached after the grace is re-attached. */
+    /**
+     * ON_START of the screen. A session the core detached after the grace is re-attached by the
+     * core itself on `on_foreground` (its lifecycle contract, item 1): this screen does not
+     * re-attach too, which would detach the attachment the core is resuming and dial a second
+     * one. "Reconnect" ([retry]) stays for a re-attach that failed.
+     */
     fun onForeground() {
         foreground = true
         if (closed) return
@@ -298,8 +305,6 @@ class TerminalController(
             announced = null
             _state.update { it.copy(readNewOutput = read, announcement = null) }
         }
-        val st = _state.value
-        if (st.phase == TerminalPhase.Attached && st.conn == ConnState.Detached) reattach()
     }
 
     /** ON_STOP of the screen; the core runs the grace timer itself (`MobileCore.on_background`). */
@@ -335,7 +340,9 @@ class TerminalController(
         val rs = surface ?: return
         try {
             s.attachSurface(rs)
+            diagnostic("renderer: backend ${guarded("") { rs.backend() }}")
         } catch (e: Exception) {
+            diagnostic("renderer: attach failed: ${e.javaClass.simpleName}: ${e.message}")
             notice(TerminalText.error(e))
         }
     }

@@ -1,8 +1,10 @@
 package io.zerkersec.hermitty.ui.terminal
 
+import android.content.pm.ApplicationInfo
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -15,7 +17,7 @@ import io.zerkersec.hermitty.core.MobileCoreInterface
  * Holds the attachment across configuration changes (rotation destroys the surface, not the
  * session: 13.2). Leaving the screen for good ([onCleared]) detaches.
  */
-class TerminalViewModel(core: MobileCoreInterface, args: TerminalArgs) : ViewModel() {
+class TerminalViewModel(core: MobileCoreInterface, args: TerminalArgs, debuggable: Boolean = false) : ViewModel() {
     private val main = Handler(Looper.getMainLooper())
 
     val controller = TerminalController(
@@ -24,6 +26,7 @@ class TerminalViewModel(core: MobileCoreInterface, args: TerminalArgs) : ViewMod
         scope = viewModelScope,
         post = { block -> main.post { block() } },
         clock = { SystemClock.elapsedRealtime() },
+        diagnostic = { line -> if (debuggable) Log.i("core", line) },
     )
 
     init {
@@ -37,7 +40,11 @@ class TerminalViewModel(core: MobileCoreInterface, args: TerminalArgs) : ViewMod
 
     companion object {
         fun factory(core: MobileCoreInterface, args: TerminalArgs): ViewModelProvider.Factory = viewModelFactory {
-            initializer { TerminalViewModel(core, args) }
+            initializer {
+                val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]
+                val debuggable = app != null && (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+                TerminalViewModel(core, args, debuggable)
+            }
         }
     }
 }

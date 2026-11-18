@@ -487,14 +487,30 @@ class TerminalControllerTest {
     }
 
     @Test
-    fun foregroundReattachesAfterTheGraceDetach() {
+    fun foregroundLeavesTheReattachToTheCore() {
+        // The core re-attaches a grace-detached session on `on_foreground` (its lifecycle
+        // contract); the screen must not detach it and dial a second attachment.
         core.lastView = LastView(host, "ab12", 7u)
         val c = controller()
         c.onBackground()
         val old = c.fake
+        events.onState(ConnState.Detached)
+        c.onForeground()
+        assertEquals(1, core.attaches.size)
+        assertTrue("detach" !in old.calls)
+        // The core's re-attach reports through the same attachment's events.
+        events.onState(ConnState.Live(RouteKind.DIRECT))
+        assertEquals(ConnState.Live(RouteKind.DIRECT), c.state.value.conn)
+    }
+
+    @Test
+    fun reconnectAfterAFailedReattachUsesTheLastView() {
+        core.lastView = LastView(host, "ab12", 7u)
+        val c = controller()
+        val old = c.fake
         val oldEvents = events
         oldEvents.onState(ConnState.Detached)
-        c.onForeground()
+        c.retry()
         assertEquals(2, core.attaches.size)
         assertEquals(AttachTarget.Existing("ab12"), core.attaches.last().first.target)
         assertTrue("detach" in old.calls)

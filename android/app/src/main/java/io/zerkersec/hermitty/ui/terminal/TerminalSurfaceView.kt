@@ -1,6 +1,8 @@
 package io.zerkersec.hermitty.ui.terminal
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.util.Log
 import android.view.Choreographer
 import android.view.Surface
 import android.view.SurfaceHolder
@@ -124,6 +126,7 @@ class TerminalSurfaceView(context: Context) : SurfaceView(context), SurfaceHolde
             }
             render = rs
             failed = false
+            if (debuggable()) Log.i(TAG, "renderer: backend ${runCatching { rs.backend() }.getOrNull()}, ${w}x$h")
             runCatching { rs.setVisible(renderVisible) }
             listener?.onSurfaceAvailable(rs)
             updateTicking()
@@ -136,9 +139,13 @@ class TerminalSurfaceView(context: Context) : SurfaceView(context), SurfaceHolde
     }
 
     private fun reportOnce(e: Throwable) {
+        // Debug builds only: the core's detail names the failing step, never terminal content.
+        if (debuggable()) Log.w(TAG, "renderer: surface failed: ${e.javaClass.simpleName}: ${e.message}")
         if (!failed) listener?.onSurfaceFailed(e)
         failed = true
     }
+
+    private fun debuggable(): Boolean = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
     private fun scale(): Float = resources.displayMetrics.density
 
@@ -160,3 +167,5 @@ class TerminalSurfaceView(context: Context) : SurfaceView(context), SurfaceHolde
         }
     }
 }
+
+private const val TAG = "core"
