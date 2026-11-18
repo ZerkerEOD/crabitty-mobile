@@ -33,6 +33,9 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import io.zerkersec.hermitty.core.KeyEvent as CoreKeyEvent
 
 /**
@@ -167,6 +170,11 @@ class TerminalController(
     private val clock: () -> Long,
     /** Debug builds: a line for the developer log (the failing step, never terminal content). */
     private val diagnostic: (String) -> Unit = {},
+    /**
+     * Where the blocking core reads run (settings, the host's role, the last view): a worker
+     * dispatcher in the app, so the main thread never waits on the core; inline in the tests.
+     */
+    private val work: CoroutineContext = EmptyCoroutineContext,
 ) {
     private val _state = MutableStateFlow(TerminalUiState())
     val state: StateFlow<TerminalUiState> = _state.asStateFlow()
@@ -193,13 +201,23 @@ class TerminalController(
     fun start() {
         if (started || closed) return
         started = true
-        _state.update {
-            it.copy(
-                keyRow = core.keyRow(), fontSize = core.fontSize(), secure = core.secureScreen(),
-                clipboardClear = core.clipboardClear(), readNewOutput = core.readNewOutput(),
-            )
+        val gen = generation
+        scope.launch {
+            val first = withContext(work) {
+                TerminalUiState(
+                    keyRow = core.keyRow(), fontSize = core.fontSize(), secure = core.secureScreen(),
+                    clipboardClear = core.clipboardClear(), readNewOutput = core.readNewOutput(),
+                )
+            }
+            if (closed || gen != generation) return@launch
+            _state.update {
+                it.copy(
+                    keyRow = first.keyRow, fontSize = first.fontSize, secure = first.secure,
+                    clipboardClear = first.clipboardClear, readNewOutput = first.readNewOutput,
+                )
+            }
+            attach(args.target, null)
         }
-        attach(args.target, null)
     }
 
     // ------------------------------------------------------------------ attachment
@@ -207,16 +225,25 @@ class TerminalController(
     private fun attach(target: AttachTarget, focusPane: ULong?) {
         val gen = ++generation
         announced = null
-        val role = core.role(args.host)
-        val readOnly = role == DeviceRole.READ_ONLY
         _state.update {
-            it.copy(
-                phase = TerminalPhase.Attaching, conn = ConnState.Connecting, reconnectAtMs = null,
-                readOnly = readOnly, admin = role == DeviceRole.ADMIN, selection = null,
-            )
+            it.copy(phase = TerminalPhase.Attaching, conn = ConnState.Connecting, reconnectAtMs = null, selection = null)
         }
-        val options = AttachOptions(target = target, readOnly = readOnly, follow = true, detachOthers = false)
         scope.launch {
+            // The role is the host's effective role (it can change without pairing): read it
+            // afresh for every attach, so a raised role types again after a fresh attach.
+            val role = withContext(work) { core.role(args.host) }
+            if (gen != generation || closed) return@launch
+            val readOnly = role == DeviceRole.READ_ONLY
+            val before = _state.value.readOnly
+            _state.update { it.copy(readOnly = readOnly, admin = role == DeviceRole.ADMIN) }
+            if (before != readOnly) {
+                _effects.tryEmit(TerminalEffect.InputModeChanged)
+                if (readOnly) _effects.tryEmit(TerminalEffect.HideKeyboard)
+            }
+            // Never asked read-only from the stored role: it may be stale (raised on the host
+            // since), and a read-only request pins the attachment. The core and the daemon apply
+            // the effective role, and the layout ([applyLayout]) says which it is.
+            val options = AttachOptions(target = target, readOnly = false, follow = true, detachOthers = false)
             val attached = try {
                 core.attach(args.host, options, Events(gen))
             } catch (e: CancellationException) {
@@ -255,19 +282,23 @@ class TerminalController(
 
     /** Re-attach after a detach (12.3): the same session and pane, a fresh snapshot. */
     private fun reattach() {
-        val last = core.lastView()
-        val (target, pane) = when {
-            last != null && last.host == args.host && (args.isNew || last.session == args.session) ->
-                AttachTarget.Existing(last.session) to (last.pane ?: focusedPane())
-            args.session != null -> AttachTarget.Existing(args.session) to focusedPane()
-            else -> {
-                _state.update { it.copy(phase = TerminalPhase.Failed(TerminalText.SESSION_GONE, canRetry = false)) }
-                return
+        val gen = generation
+        scope.launch {
+            val last = withContext(work) { core.lastView() }
+            if (closed || gen != generation) return@launch
+            val (target, pane) = when {
+                last != null && last.host == args.host && (args.isNew || last.session == args.session) ->
+                    AttachTarget.Existing(last.session) to (last.pane ?: focusedPane())
+                args.session != null -> AttachTarget.Existing(args.session) to focusedPane()
+                else -> {
+                    _state.update { it.copy(phase = TerminalPhase.Failed(TerminalText.SESSION_GONE, canRetry = false)) }
+                    return@launch
+                }
             }
+            session?.let { release(it) }
+            session = null
+            attach(target, pane)
         }
-        session?.let { release(it) }
-        session = null
-        attach(target, pane)
     }
 
     private fun focusedPane(): ULong? = _state.value.layout?.tabs?.firstOrNull { it.active }?.panes?.firstOrNull { it.focused }?.id
@@ -300,8 +331,9 @@ class TerminalController(
         foreground = true
         if (closed) return
         // The switch lives in Settings: pick up a change made there while this screen was away.
-        val read = core.readNewOutput()
-        if (read != _state.value.readNewOutput) {
+        scope.launch {
+            val read = withContext(work) { core.readNewOutput() }
+            if (closed || read == _state.value.readNewOutput) return@launch
             announced = null
             _state.update { it.copy(readNewOutput = read, announcement = null) }
         }
@@ -340,7 +372,8 @@ class TerminalController(
         val rs = surface ?: return
         try {
             s.attachSurface(rs)
-            diagnostic("renderer: backend ${guarded("") { rs.backend() }}")
+            val backend = guarded("") { rs.backend() }
+            if (backend.isNotEmpty()) diagnostic("renderer: backend $backend")
         } catch (e: Exception) {
             diagnostic("renderer: attach failed: ${e.javaClass.simpleName}: ${e.message}")
             notice(TerminalText.error(e))
@@ -573,7 +606,12 @@ class TerminalController(
             }
             Gesture.PinchEnd -> {
                 val size = _state.value.fontSize
-                if (size != pinchBase) guarded(Unit) { core.saveFontSize(size) }
+                if (size != pinchBase) {
+                    scope.launch {
+                        val failed = withContext(work) { runCatching { core.saveFontSize(size) }.exceptionOrNull() }
+                        if (failed is Exception && !closed) notice(TerminalText.error(failed))
+                    }
+                }
             }
             is Gesture.Swipe -> guarded(Unit) { s.nextPane(g.forward) }
             is Gesture.DragHandle -> guarded(Unit) { s.moveHandle(g.handle, g.to) }

@@ -248,7 +248,8 @@ private fun HostItem(
                     modifier = Modifier.padding(top = 4.dp),
                 ) {
                     Marker(routeText(row.route))
-                    Marker(roleText(row.role))
+                    // A host that no longer knows this phone grants no access: no role to show.
+                    if (!row.revoked) Marker(roleText(row.role))
                     row.warnings.forEach { Marker(warningText(it), warning = true) }
                     if (busy) Marker(stringResource(R.string.hosts_forgetting))
                 }

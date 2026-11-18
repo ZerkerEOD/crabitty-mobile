@@ -160,8 +160,8 @@ final class SettingsModelTests: XCTestCase {
         XCTAssertEqual(SettingsText.keyStorageText(.secureEnclave, hasKey: model.hasDeviceKey), "No key yet")
         exists = true
         model.revealFingerprint()
-        XCTAssertEqual(SettingsText.keyStorageText(.secureEnclave, hasKey: model.hasDeviceKey), "Secure Enclave")
-        XCTAssertEqual(SettingsText.keyStorageText(.software, hasKey: nil), "Software (not hardware-backed)")
+        XCTAssertEqual(SettingsText.keyStorageText(.secureEnclave, hasKey: model.hasDeviceKey), "Stored in the Secure Enclave")
+        XCTAssertNil(SettingsText.keyStorageText(.software, hasKey: nil))
     }
 }
 
@@ -207,8 +207,8 @@ final class SettingsTextTests: XCTestCase {
     }
 
     func testHardwareText() {
-        XCTAssertEqual(SettingsText.hardwareText(.secureEnclave), "Secure Enclave")
-        XCTAssertEqual(SettingsText.hardwareText(.software), "Software (not hardware-backed)")
+        XCTAssertEqual(SettingsText.hardwareText(.secureEnclave), "Stored in the Secure Enclave")
+        XCTAssertEqual(SettingsText.hardwareText(.software), "Stored in software, not in secure hardware")
     }
 }
 

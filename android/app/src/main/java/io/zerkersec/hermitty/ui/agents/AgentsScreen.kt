@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -55,6 +56,8 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import io.zerkersec.hermitty.brand.Brand
 import io.zerkersec.hermitty.core.AgentSession
 import io.zerkersec.hermitty.core.AgentState
@@ -113,11 +116,14 @@ fun AgentsRoute(host: String, core: MobileCoreInterface, onBack: () -> Unit, lin
     val vm: AgentsViewModel = viewModel(key = "agents:$host", factory = AgentsViewModel.factory(host, core, link))
     val state by vm.state.collectAsStateWithLifecycle()
     // "Hide content in the app switcher and screenshots", default on (5.8, 15.2 P3).
-    val secure = remember(core) {
-        runCatching {
-            CoreLibrary.ensureLoaded()
-            core.settings().secureScreen
-        }.getOrDefault(true)
+    // Read off the main thread; protected until the read says otherwise.
+    val secure by produceState(initialValue = true, core) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                CoreLibrary.ensureLoaded()
+                core.settings().secureScreen
+            }.getOrDefault(true)
+        }
     }
     SecureWhileShown(secure)
     LifecycleStartEffect(vm) {

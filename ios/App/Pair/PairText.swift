@@ -127,6 +127,14 @@ enum PairText {
         return "Expires in \(minutes) min " + (rest < 10 ? "0\(rest)" : "\(rest)") + " s"
     }
 
+    /// The host line of the fingerprint check (`FingerprintCheck.daemonName`): nil when the
+    /// check learnt no name (the short-code check today) or the name only repeats the address.
+    static func hostName(_ name: String?, endpoint: String) -> String? {
+        guard let clean = name?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !clean.isEmpty, clean != endpoint else { return nil }
+        return clean
+    }
+
     /// The fingerprint split for reading aloud and comparing (`SHA256:` and groups of four).
     static func fingerprintGroups(_ fingerprint: String) -> String {
         let prefix = "SHA256:"

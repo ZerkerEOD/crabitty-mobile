@@ -151,9 +151,15 @@ final class TerminalViewModel: ObservableObject {
         let bridge = TerminalEventsBridge(model: self)
         self.bridge?.disconnect()
         self.bridge = bridge
+        // The role is the host's effective role and can change without pairing: read it for
+        // every attach, so a role raised on the host types again after a fresh attach.
+        setReadOnly(core.host(id: host)?.role == .readOnly)
+        // Never asked read-only from the stored role: it may be stale (raised on the host
+        // since), and a read-only request pins the attachment. The core and the daemon apply
+        // the effective role; the layout says which it is (`handleLayout`).
         let options = AttachOptions(
             target: attachTarget(),
-            readOnly: readOnly,
+            readOnly: false,
             follow: true,
             detachOthers: false
         )
@@ -300,10 +306,16 @@ final class TerminalViewModel: ObservableObject {
 
     func handleLayout(_ new: LayoutSummary) {
         layout = new
-        if new.role == .readOnly, !readOnly {
-            readOnly = true
-            view?.terminalInput.applyReadOnly(true)
-        }
+        // Follows the role mid-session: lowered on the host, the screen turns view only at
+        // once (banner, no keyboard or key row, typing swallowed); a raised role arrives with
+        // the layout of a fresh attach.
+        setReadOnly(new.role == .readOnly)
+    }
+
+    private func setReadOnly(_ on: Bool) {
+        guard on != readOnly else { return }
+        readOnly = on
+        view?.terminalInput.applyReadOnly(on)
     }
 
     func handleTitle(_ new: String) { title = new }

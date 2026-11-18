@@ -98,6 +98,27 @@ class SessionsViewModelTest {
     }
 
     @Test
+    fun theCoresPersistedMarkShowsThePanelWithoutDialling() {
+        core.hostList.add(host(revoked = true))
+        val vm = model()
+        assertTrue(vm.state.value.revoked)
+        assertFalse(vm.state.value.loading)
+        assertFalse(vm.state.value.canCreate)
+        assertTrue(core.calls.none { it.startsWith("sessions") })
+    }
+
+    @Test
+    fun aRoleLoweredOnTheHostIsFollowed() {
+        core.hostList.add(host(role = DeviceRole.READ_WRITE))
+        val vm = model()
+        assertTrue(vm.state.value.canCreate)
+        core.hostList[0] = host(role = DeviceRole.READ_ONLY)
+        changed.tryEmit(Unit)
+        assertEquals(DeviceRole.READ_ONLY, vm.state.value.role)
+        assertFalse(vm.state.value.canCreate)
+    }
+
+    @Test
     fun theRevokedAlertMarksTheHostAndPairingAgainClearsIt() {
         core.hostList.add(host())
         core.sessionList = listOf(session(id = "01", name = "main"))

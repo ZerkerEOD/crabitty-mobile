@@ -33,7 +33,8 @@ sealed interface PairInput {
 
 /**
  * The daemon key the short-code check found (`FingerprintCheck`). [name] is the host's own name
- * when the check learnt one; the interface does not carry it yet, so it is null today.
+ * when the check learnt one (`FingerprintCheck.daemon_name`; the short-code check learns none
+ * today, so the screen shows the address instead).
  */
 data class HostFingerprint(val keyId: String, val fingerprint: String, val endpoint: String, val name: String? = null)
 

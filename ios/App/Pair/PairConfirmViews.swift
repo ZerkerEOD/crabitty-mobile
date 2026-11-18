@@ -87,6 +87,14 @@ struct FingerprintCompareView: View {
                     .background(PlatformPalette.ink3, in: RoundedRectangle(cornerRadius: 12))
                     .overlay(RoundedRectangle(cornerRadius: 12).stroke(PlatformPalette.crimsonDeep, lineWidth: 2))
                     .accessibilityLabel("Fingerprint: " + PairText.fingerprintGroups(attempt.check.fingerprint))
+                if let name = PairText.hostName(attempt.check.daemonName, endpoint: attempt.endpoint) {
+                    // The host's own name, when the check learnt one (unauthenticated text,
+                    // sanitised by the core); the fingerprint above is what proves the host.
+                    Text(name)
+                        .font(.headline)
+                        .foregroundStyle(PlatformPalette.chalk)
+                        .multilineTextAlignment(.center)
+                }
                 Text("Address: \(attempt.endpoint)")
                     .font(.footnote)
                     .foregroundStyle(PlatformPalette.chalkDim)

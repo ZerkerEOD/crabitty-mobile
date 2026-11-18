@@ -24,8 +24,9 @@ final class AppModel: ObservableObject {
     @Published private(set) var hostsRevision = 0
     /// The latest alert per host (`HostAlert`), shown as badges in the host list.
     @Published private(set) var hostAlerts: [String: HostAlert] = [:]
-    /// Hosts that refused this device as not paired (`HostAlert.revoked`) since the process
-    /// started. Kept apart from `hostAlerts`, which holds only the latest alert: a later alert
+    /// Hosts that refused this device as not paired: the core's persisted marks
+    /// (`HostSummary.revoked`, read at the core's start and on every `onHostsChanged`) and every
+    /// `HostAlert.revoked` since. Kept apart from `hostAlerts`, which holds only the latest alert: a later alert
     /// (a push failure) must not hide it. Cleared when the host is paired again or removed.
     @Published private(set) var revokedHosts: Set<String> = []
     /// The latest theme sync status pushed by the core.
@@ -91,6 +92,7 @@ final class AppModel: ObservableObject {
             core = started
             status = .ready
             syncInfo = started.syncInfo()
+            noteRevoked(started.hosts())
             hostsRevision += 1
             let settings = started.settings()
             lock.applyLaunchPolicy(AppLockPolicy(enabled: settings.appLock, afterSeconds: settings.appLockAfterS))
@@ -114,13 +116,24 @@ final class AppModel: ObservableObject {
         restoredLastView = true
         guard router.path.isEmpty, PushCoordinator.shared.pendingLink == nil,
               let last = core.lastView() else { return }
-        guard core.host(id: last.host) != nil else { return }
+        guard let host = core.host(id: last.host) else { return }
+        if host.revoked || revokedHosts.contains(last.host) {
+            // Not dialled: the session list offers pairing again or removing the host.
+            router.show([.sessions(host: last.host)])
+            return
+        }
         router.show([.sessions(host: last.host), .terminal(host: last.host, session: last.session)])
+    }
+
+    /// Adds the core's persisted marks; a mark goes only through `pairedAgain`/`clearAlerts`.
+    private func noteRevoked(_ hosts: [HostSummary]) {
+        for host in hosts where host.revoked { revokedHosts.insert(host.id) }
     }
 
     // MARK: core events (from CoreEventBridge, on the main actor)
 
     func hostsChanged() {
+        if let core { noteRevoked(core.hosts()) }
         hostsRevision += 1
     }
 

@@ -84,10 +84,17 @@ class MainActivity : FragmentActivity() {
     /** Reads the core's last view off the main thread (starting the core may block). */
     private fun reopenLastView() {
         lifecycleScope.launch {
-            val view = withContext(Dispatchers.Default) {
-                runCatching { AppCore.core().lastView() }.getOrNull()
+            val (view, revoked) = withContext(Dispatchers.Default) {
+                runCatching {
+                    val core = AppCore.core()
+                    val last = core.lastView() ?: return@runCatching null
+                    last to (core.host(last.host)?.revoked == true || last.host in AppCore.revoked.value)
+                }.getOrNull()
             } ?: return@launch
-            if (!linkArrived) pendingLinks.value = Route.reopen(view.host, view.session)
+            if (linkArrived) return@launch
+            // A host that no longer knows this phone is not dialled: open its session list,
+            // which offers pairing again or removing the host.
+            pendingLinks.value = if (revoked) listOf(Route.Sessions.of(view.host)) else Route.reopen(view.host, view.session)
         }
     }
 

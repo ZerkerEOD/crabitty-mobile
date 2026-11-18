@@ -43,17 +43,19 @@ enum SettingsText {
 
     static func hardwareText(_ level: HardwareLevel) -> String {
         switch level {
-        case .strongBox: return "StrongBox"
-        case .tee: return "Trusted execution environment"
-        case .secureEnclave: return "Secure Enclave"
-        case .software: return "Software (not hardware-backed)"
+        case .strongBox: return "Stored in StrongBox"
+        case .tee: return "Stored in the phone's secure hardware"
+        case .secureEnclave: return "Stored in the Secure Enclave"
+        case .software: return "Stored in software, not in secure hardware"
         }
     }
 
     /// Where the device key lives. Before a key exists (`hasKey == false`) nothing is claimed:
-    /// the core reports where it would be created. `nil`: not known, the level is shown.
-    static func keyStorageText(_ level: HardwareLevel, hasKey: Bool?) -> String {
-        if hasKey == false { return "No key yet" }
+    /// the core reports where it would be created. `nil`: not known, nothing is shown (as on
+    /// Android).
+    static func keyStorageText(_ level: HardwareLevel, hasKey: Bool?) -> String? {
+        guard let hasKey else { return nil }
+        if !hasKey { return "No key yet" }
         return hardwareText(level)
     }
 

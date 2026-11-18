@@ -319,8 +319,9 @@ struct SettingsScreen: View {
                 Button("Show the device key fingerprint") { model.revealFingerprint() }
                     .appRow()
             }
-            if let hardware = model.hardware {
-                LabeledContent("Key storage", value: SettingsText.keyStorageText(hardware, hasKey: model.hasDeviceKey))
+            if let hardware = model.hardware,
+               let storage = SettingsText.keyStorageText(hardware, hasKey: model.hasDeviceKey) {
+                LabeledContent("Key storage", value: storage)
                     .appRow()
             }
             Button("Forget all hosts and keys", role: .destructive) {

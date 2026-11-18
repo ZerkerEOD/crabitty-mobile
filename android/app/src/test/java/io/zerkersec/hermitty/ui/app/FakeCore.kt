@@ -170,6 +170,7 @@ class FakeCore : MobileCoreInterface {
             keyChanged: Boolean = false,
             push: PushState = PushState.Off,
             routePref: RoutePref = RoutePref.AUTO,
+            revoked: Boolean = false,
         ) = HostSummary(
             id = id,
             name = name,
@@ -184,6 +185,7 @@ class FakeCore : MobileCoreInterface {
             rotating = false,
             push = push,
             lastConnectedMs = null,
+            revoked = revoked,
         )
 
         fun session(

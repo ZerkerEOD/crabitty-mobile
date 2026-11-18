@@ -87,6 +87,7 @@ class HostsViewModel(
             is Outcome.Ok -> {
                 val t = now()
                 val marked = revoked
+                // Revoked = the core's persisted mark (from the start) or an alert in this process.
                 val rows = r.value.map { HostRow.from(it, t, it.id in marked) }.sortedBy { it.title.lowercase() }
                 // An alert about a host that is gone (forgotten meanwhile) is not shown any more.
                 val stale = messageHost?.let { id -> rows.none { it.id == id } } == true

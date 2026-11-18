@@ -145,7 +145,9 @@ fun AppNavHost(nav: NavHostController, start: Route, onSplashSeen: () -> Unit) {
         composable(AgentsNav.pattern, arguments = AgentsNav.arguments) { entry ->
             WithCore(navigator::back) { core -> AgentsDestination(entry, core, navigator::back) }
         }
-        pairGraph(core = { pairing }, nav = pairNav)
+        // A core whose start failed (and is not running) leads to the pairing screens'
+        // "could not start" notice instead of a pairing that fails at its first step.
+        pairGraph(core = { pairing.takeUnless { AppCore.startedOrNull() == null && AppCore.failure() != null } }, nav = pairNav)
         composable(Route.Settings.pattern) {
             SettingsScreen(onOpen = navigator::open, onBack = navigator::back, onForgotten = navigator::home)
         }

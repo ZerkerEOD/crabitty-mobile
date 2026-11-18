@@ -1,6 +1,8 @@
 package io.zerkersec.hermitty.ui.app
 
 import android.app.Application
+import androidx.compose.ui.ComposeUiFlags
+import androidx.compose.ui.ExperimentalComposeUiApi
 import io.zerkersec.hermitty.core.MobileCore
 import io.zerkersec.hermitty.core.PlatformKeyStore
 import io.zerkersec.hermitty.platform.keys.WrappedKeyStore
@@ -29,8 +31,14 @@ class PhoneApplication : Application(), PushHost {
     lateinit var lock: AppLock
         private set
 
+    @OptIn(ExperimentalComposeUiApi::class)
     override fun onCreate() {
         super.onCreate()
+        // Compose's semantic autofill marks its view important for autofill and reports every
+        // focused text field to the autofill service, past any window-level opt-out
+        // ([PrivateInput]); the short code and the access codes in URLs must never reach it. The
+        // app has no field that autofill could help with, so it is off before any screen exists.
+        ComposeUiFlags.isSemanticAutofillEnabled = false
         AppCore.init(this)
         lock = AppLock(settings = { lockSettings.current() })
         FeatureWiring.install(this)

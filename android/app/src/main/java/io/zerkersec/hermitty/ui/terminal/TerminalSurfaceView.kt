@@ -126,7 +126,8 @@ class TerminalSurfaceView(context: Context) : SurfaceView(context), SurfaceHolde
             }
             render = rs
             failed = false
-            if (debuggable()) Log.i(TAG, "renderer: backend ${runCatching { rs.backend() }.getOrNull()}, ${w}x$h")
+            // The backend is chosen when a session first draws; the controller logs it then.
+            if (debuggable()) Log.i(TAG, "renderer: surface ${w}x$h")
             runCatching { rs.setVisible(renderVisible) }
             listener?.onSurfaceAvailable(rs)
             updateTicking()

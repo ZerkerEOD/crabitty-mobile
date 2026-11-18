@@ -78,6 +78,7 @@ struct SessionListScreen: View {
                 appearedBefore = true
             }
         }
+        .onChange(of: app.hostsRevision) { _, _ in model.reloadHost() }
         .onChange(of: app.revokedHosts.contains(model.hostID)) { was, now in
             // Paired again (the mark is gone): read the sessions.
             if was && !now { Task { await model.load() } }
@@ -136,10 +137,11 @@ struct SessionListScreen: View {
         }
     }
 
-    /// The host no longer knows this device: the core's mark (`HostAlert.revoked`) or the
-    /// refusal of the last load.
+    /// The host no longer knows this device: the core's persisted mark (`HostSummary.revoked`,
+    /// from the start), an alert in this process (`HostAlert.revoked`) or the refusal of the
+    /// last load.
     private var revoked: Bool {
-        model.revokedByError || app.revokedHosts.contains(model.hostID)
+        model.revokedByError || model.revokedOnHost || app.revokedHosts.contains(model.hostID)
     }
 
     private var revokedSection: some View {
@@ -153,7 +155,7 @@ struct SessionListScreen: View {
                     Image(systemName: "person.crop.circle.badge.xmark")
                         .foregroundStyle(AppPalette.crimsonBright)
                 }
-                Text("\(model.title) removed this phone, so it cannot connect any more. Pair again to use this host, or remove it from this phone.")
+                Text("\(model.title) removed this phone. Pair again to use it, or remove it from the list.")
                     .foregroundStyle(AppPalette.chalk)
                 if let message = model.errorMessage {
                     Text(message)

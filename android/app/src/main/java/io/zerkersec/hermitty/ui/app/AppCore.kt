@@ -92,9 +92,10 @@ object AppCore : CoreSource {
     val alerts: SharedFlow<HostAlertEvent> get() = alertsFlow
 
     /**
-     * Hosts that refused this device as not paired (`HostAlert::Revoked`) since the process
-     * started. The core re-raises the alert whenever something asks for a marked host, and
-     * clears its mark when the host is paired again ([pairedAgain]).
+     * Hosts that refused this device as not paired: the core's persisted marks
+     * (`HostSummary.revoked`, read when the core starts) and every `HostAlert::Revoked` since.
+     * The core re-raises the alert whenever something asks for a marked host, and clears its
+     * mark when the host is paired again ([pairedAgain]).
      */
     val revoked: StateFlow<Set<String>> get() = revokedFlow
 
@@ -239,6 +240,12 @@ object AppCore : CoreSource {
             fail("The app could not start: " + userMessage(e))
         }
         safely { noteSettings(started.settings()) }
+        // A host revoked in an earlier run is "no longer paired" from the first screen on,
+        // including a session reopened at the start (5.9) before the host list was read.
+        safely {
+            val marked = started.hosts().filter { it.revoked }.map { it.id }
+            if (marked.isNotEmpty()) revokedFlow.update { it + marked }
+        }
         return started
     }
 

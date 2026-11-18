@@ -1,6 +1,7 @@
 package io.zerkersec.hermitty.ui.hosts
 
 import io.zerkersec.hermitty.core.CoreException
+import io.zerkersec.hermitty.core.DeviceRole
 import io.zerkersec.hermitty.core.HostAlert
 import io.zerkersec.hermitty.core.RoutePref
 import io.zerkersec.hermitty.ui.app.FakeCore
@@ -109,6 +110,30 @@ class HostsViewModelTest {
         assertEquals(1, vm.state.value.rows.size)
         vm.messageShown()
         assertNull(vm.state.value.message)
+    }
+
+    @Test
+    fun theCoresPersistedMarkShowsAtStartAndSurvivesTheAlertSet() {
+        core.hostList.add(host(label = "Desk", revoked = true))
+        val vm = model()
+        assertEquals(listOf(HostWarning.REVOKED), vm.state.value.rows.single().warnings)
+        revoked.value = setOf(HOST_A)
+        revoked.value = emptySet()
+        // The in-memory set emptied (another screen paired), but the core still marks it.
+        assertEquals(listOf(HostWarning.REVOKED), vm.state.value.rows.single().warnings)
+        core.hostList[0] = host(label = "Desk")
+        changed.tryEmit(Unit)
+        assertTrue(vm.state.value.rows.single().warnings.isEmpty())
+    }
+
+    @Test
+    fun theRoleIsReReadWhenTheHostsChange() {
+        core.hostList.add(host(role = DeviceRole.READ_WRITE))
+        val vm = model()
+        assertEquals(DeviceRole.READ_WRITE, vm.state.value.rows.single().role)
+        core.hostList[0] = host(role = DeviceRole.READ_ONLY)
+        changed.tryEmit(Unit)
+        assertEquals(DeviceRole.READ_ONLY, vm.state.value.rows.single().role)
     }
 
     @Test

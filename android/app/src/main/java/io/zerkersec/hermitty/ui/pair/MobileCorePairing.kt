@@ -96,6 +96,11 @@ class MobileCorePairing(private val core: suspend () -> MobileCoreInterface) : P
         private fun HostSummary.toPaired() = PairedHost(id = id, name = label ?: name)
 
         private fun FingerprintCheck.toFingerprint() =
-            HostFingerprint(keyId = keyId, fingerprint = fingerprint, endpoint = endpoint)
+            HostFingerprint(
+                keyId = keyId,
+                fingerprint = fingerprint,
+                endpoint = endpoint,
+                name = daemonName?.trim()?.takeIf { it.isNotEmpty() },
+            )
     }
 }

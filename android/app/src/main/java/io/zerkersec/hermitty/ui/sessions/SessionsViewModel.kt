@@ -68,11 +68,27 @@ class SessionsViewModel(
     private val mutable = MutableStateFlow(SessionsUiState())
     val state: StateFlow<SessionsUiState> = mutable
 
+    /** The core's persisted mark (`HostSummary.revoked`), from the last read of the host. */
+    @Volatile
+    private var revokedOnHost = false
+
+    /** The latest in-memory mark (`HostAlert::Revoked` in this process). */
+    @Volatile
+    private var revokedNow = false
+
     init {
-        this.scope.launch { hostsChanged.collect { readHost() } }
+        this.scope.launch {
+            hostsChanged.collect {
+                val was = mutable.value.revoked
+                readHost()
+                // Paired again (the core's mark is gone): read the sessions.
+                if (was && !mutable.value.revoked) refresh()
+            }
+        }
         this.scope.launch {
             revokedHosts.collect { set ->
-                val isRevoked = hostId in set
+                revokedNow = hostId in set
+                val isRevoked = revokedNow || revokedOnHost
                 val was = mutable.value.revoked
                 mutable.update { it.copy(revoked = isRevoked) }
                 // Paired again (the mark is gone): read the sessions.
@@ -86,6 +102,11 @@ class SessionsViewModel(
         mutable.update { it.copy(refreshing = !it.loading) }
         scope.launch {
             val host = readHost() ?: return@launch
+            if (host.revoked) {
+                // Marked by the core (kept across restarts): it does not dial the host.
+                mutable.update { it.copy(loading = false, refreshing = false, sessions = emptyList(), problem = null) }
+                return@launch
+            }
             if (host.keyChanged) {
                 // Refuses to connect (6.5); the screen shows how to pair again.
                 mutable.update { it.copy(loading = false, refreshing = false, sessions = emptyList(), problem = null) }
@@ -121,11 +142,15 @@ class SessionsViewModel(
                     mutable.update { it.copy(loading = false, refreshing = false, gone = true) }
                     null
                 } else {
+                    revokedOnHost = host.revoked
+                    val revoked = host.revoked || revokedNow
                     mutable.update {
                         it.copy(
                             hostTitle = host.label?.takeIf { l -> l.isNotBlank() } ?: host.name,
+                            // The effective role: it can change on the host without pairing.
                             role = host.role,
                             keyChanged = host.keyChanged,
+                            revoked = revoked,
                         )
                     }
                     host

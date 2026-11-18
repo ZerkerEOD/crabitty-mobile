@@ -34,10 +34,21 @@ final class SessionListModel: ObservableObject {
 
     var keyChanged: Bool { host?.keyChanged ?? false }
 
-    /// "New session" is for read-write and admin pairings (the daemon refuses read-only anyway).
+    /// The core's persisted mark (`HostSummary.revoked`, kept across restarts): the host refused
+    /// this device as not paired, so it is not dialled.
+    var revokedOnHost: Bool { host?.revoked ?? false }
+
+    /// "New session" is for read-write and admin roles (the daemon refuses read-only anyway).
+    /// The role is the effective one and can change on the host without pairing.
     var canCreate: Bool {
-        guard let host, !host.keyChanged else { return false }
+        guard let host, !host.keyChanged, !host.revoked else { return false }
         return host.role != .readOnly
+    }
+
+    /// `onHostsChanged`: re-reads the host (its role, its marks) without dialling it.
+    func reloadHost() {
+        guard let core else { return }
+        host = core.host(id: hostID)
     }
 
     var hostMissing: Bool { core != nil && host == nil }
@@ -51,7 +62,7 @@ final class SessionListModel: ObservableObject {
             sessions = []
             return
         }
-        if host.keyChanged {
+        if host.keyChanged || host.revoked {
             sessions = []
             errorMessage = nil
             return

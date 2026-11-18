@@ -90,7 +90,7 @@ struct HostListScreen: View {
             host: host,
             alert: app.hostAlerts[host.id],
             nowMs: HostBadges.nowMs(),
-            revoked: app.revokedHosts.contains(host.id)
+            revoked: host.revoked || app.revokedHosts.contains(host.id)
         )
         return NavigationLink(value: Route.sessions(host: host.id)) {
             HostRow(name: HostListModel.displayName(host), badges: badges, lastConnectedMs: host.lastConnectedMs)
@@ -276,7 +276,10 @@ private struct FlowBadges: View {
         if let route = badges.route {
             AppBadge(text: route.text, style: .neutral)
         }
-        AppBadge(text: HostBadges.roleText(badges.role), style: .accent)
+        // A host that no longer knows this phone grants no access: no role to show.
+        if !badges.warnings.contains(.revoked) {
+            AppBadge(text: HostBadges.roleText(badges.role), style: .accent)
+        }
         ForEach(badges.warnings, id: \.text) { warning in
             AppBadge(text: warning.text, style: .warning, systemImage: "exclamationmark.triangle.fill")
         }

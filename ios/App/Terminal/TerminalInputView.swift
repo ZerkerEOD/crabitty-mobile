@@ -119,7 +119,9 @@ final class TerminalInputView: UIView {
 
     func applyReadOnly(_ on: Bool) {
         let wasFocused = isFirstResponder
-        if on, wasFocused { _ = resignFirstResponder() }
+        // Either way the keyboard goes: view only has none, and back to full access the soft
+        // keyboard waits for a tap (5.5) instead of popping up on its own.
+        if wasFocused { _ = resignFirstResponder() }
         readOnly = on
         accessibilityHint = on ? TerminalStrings.viewOnlyDetail : TerminalStrings.showKeyboard
         if on {

@@ -26,17 +26,26 @@ data class HostRow(
     /** The user wants notifications from this host (any push state but Off). */
     val pushWanted: Boolean,
     val warnings: List<HostWarning>,
+    /** The core's persisted mark (`HostSummary.revoked`); kept when the in-memory set changes. */
+    val revokedOnHost: Boolean = false,
 ) {
-    /** This row with the "no longer paired" warning set or cleared. */
+    /** The host refused this device as not paired: "No longer paired", no dial. */
+    val revoked: Boolean get() = HostWarning.REVOKED in warnings
+
+    /**
+     * This row with the "no longer paired" warning set from the in-memory set ([revoked]: the
+     * host raised `HostAlert::Revoked` in this process) merged with the core's persisted mark.
+     */
     fun withRevoked(revoked: Boolean): HostRow {
         val others = warnings - HostWarning.REVOKED
-        return copy(warnings = if (revoked) listOf(HostWarning.REVOKED) + others else others)
+        return copy(warnings = if (revoked || revokedOnHost) listOf(HostWarning.REVOKED) + others else others)
     }
 
     companion object {
         /**
          * Pure mapping, for tests; [nowMs] decides whether the hosted route expired; [revoked]:
-         * the host refused this device as not paired (`HostAlert::Revoked`).
+         * the host refused this device as not paired (`HostAlert::Revoked` in this process); the
+         * core's persisted `HostSummary.revoked` counts as well, so the badge shows at start.
          */
         fun from(host: HostSummary, nowMs: Long, revoked: Boolean = false): HostRow {
             val direct = host.endpoints.isNotEmpty()
@@ -47,7 +56,7 @@ data class HostRow(
                 else -> RouteBadge.NONE
             }
             val warnings = buildList {
-                if (revoked) add(HostWarning.REVOKED)
+                if (revoked || host.revoked) add(HostWarning.REVOKED)
                 if (host.keyChanged) add(HostWarning.KEY_CHANGED)
                 val expires = host.ticketExpiresMs
                 if (host.hosted && expires != null && expires.toLong() <= nowMs) add(HostWarning.HOSTED_EXPIRED)
@@ -64,6 +73,7 @@ data class HostRow(
                 routePref = host.routePref,
                 pushWanted = host.push !is PushState.Off,
                 warnings = warnings,
+                revokedOnHost = host.revoked,
             )
         }
     }

@@ -17,9 +17,10 @@ import java.util.WeakHashMap
  * ([SecureWhileShown]).
  *
  * Every field inside [content] is affected. Autofill is turned off for the whole window while
- * the composable is shown: Compose reports every text field to autofill and has no per-field
- * opt-out, so the content view's parent is marked "not important for autofill, nor its
- * descendants", which hides the fields from the autofill structure.
+ * the composable is shown: the content view's parent is marked "not important for autofill, nor
+ * its descendants", which hides the fields from the autofill structure. Compose's semantic
+ * autofill would still report the focused field past that mark, so the app turns it off at
+ * start ([PhoneApplication.onCreate]).
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable

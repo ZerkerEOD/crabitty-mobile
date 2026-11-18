@@ -12,6 +12,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.zerkersec.hermitty.core.CoreLibrary
 import io.zerkersec.hermitty.core.MobileCoreInterface
+import kotlinx.coroutines.Dispatchers
 
 /**
  * Holds the attachment across configuration changes (rotation destroys the surface, not the
@@ -27,6 +28,7 @@ class TerminalViewModel(core: MobileCoreInterface, args: TerminalArgs, debuggabl
         post = { block -> main.post { block() } },
         clock = { SystemClock.elapsedRealtime() },
         diagnostic = { line -> if (debuggable) Log.i("core", line) },
+        work = Dispatchers.IO,
     )
 
     init {

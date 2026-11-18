@@ -223,7 +223,8 @@ class TerminalControllerTest {
     fun readOnlyRoleRefusesInputLocally() {
         core.role = DeviceRole.READ_ONLY
         val c = controller()
-        assertTrue(core.attaches.single().first.readOnly)
+        // The stored role is only a hint: the attach does not pin read-only (the core decides).
+        assertFalse(core.attaches.single().first.readOnly)
         assertTrue(c.state.value.readOnly)
         assertFalse(c.key(KeyCode.Character("a"), none, repeat = false, release = false, hardware = true))
         c.commitText("rm -rf")
@@ -248,6 +249,21 @@ class TerminalControllerTest {
         assertTrue(c.state.value.readOnly)
         assertTrue(TerminalEffect.InputModeChanged in effects)
         assertTrue(TerminalEffect.HideKeyboard in effects)
+    }
+
+    @Test
+    fun aRoleRaisedAgainTypesAfterAFreshAttach() {
+        core.lastView = LastView(host, "ab12", null)
+        val c = controller()
+        events.onLayout(c.fake.layout().copy(role = DeviceRole.READ_ONLY))
+        assertTrue(c.state.value.readOnly)
+        assertFalse(c.key(KeyCode.Character("a"), none, repeat = false, release = false, hardware = true))
+        // Raised on the host: the next attach reads the role afresh and asks for full access.
+        events.onState(ConnState.Detached)
+        c.retry()
+        assertFalse(core.attaches.last().first.readOnly)
+        assertFalse(c.state.value.readOnly)
+        assertTrue(c.key(KeyCode.Character("a"), none, repeat = false, release = false, hardware = true))
     }
 
     @Test
