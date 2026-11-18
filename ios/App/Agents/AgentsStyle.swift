@@ -1,27 +1,20 @@
 import SwiftUI
 import UIKit
 
-/// The dark palette of the brand constants (mobile.md 5.1), for the agents screens. The app's
-/// chrome is always dark (22.1 item 11).
+/// The dark palette of the brand constants (mobile.md 5.1), for the agents screens: the app's
+/// `AppPalette` colours plus the state and role accents. The app's chrome is always dark
+/// (22.1 item 11).
 enum AgentsPalette {
-    static let crimson = color(Brand.Palette.crimson)
-    static let crimsonBright = color(Brand.Palette.crimsonBright)
-    static let crimsonDeep = color(Brand.Palette.crimsonDeep)
-    static let ink = color(Brand.Palette.ink)
-    static let ink1 = color(Brand.Palette.ink1)
-    static let ink2 = color(Brand.Palette.ink2)
-    static let ink3 = color(Brand.Palette.ink3)
-    static let ink4 = color(Brand.Palette.ink4)
-    static let chalk = color(Brand.Palette.chalk)
-    static let chalkDim = color(Brand.Palette.chalkDim)
-
-    static func color(_ rgb: UInt32) -> Color {
-        Color(
-            red: Double((rgb >> 16) & 0xFF) / 255,
-            green: Double((rgb >> 8) & 0xFF) / 255,
-            blue: Double(rgb & 0xFF) / 255
-        )
-    }
+    static let crimson = AppPalette.crimson
+    static let crimsonBright = AppPalette.crimsonBright
+    static let crimsonDeep = AppPalette.crimsonDeep
+    static let ink = AppPalette.ink
+    static let ink1 = AppPalette.ink1
+    static let ink2 = AppPalette.ink2
+    static let ink3 = AppPalette.ink3
+    static let ink4 = AppPalette.ink4
+    static let chalk = AppPalette.chalk
+    static let chalkDim = AppPalette.chalkDim
 
     /// Colour of a session state badge. Each state also has a text label, so colour is never
     /// the only signal.

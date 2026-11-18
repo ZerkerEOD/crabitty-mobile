@@ -1,4 +1,8 @@
 import SwiftUI
+import UIKit
+
+// The one colour helper of the app (iOS integration): every screen builds its colours from the
+// 0xRRGGBB constants of `Brand.Palette` with these two initialisers.
 
 extension Color {
     /// A colour from a 0xRRGGBB palette constant.
@@ -7,6 +11,18 @@ extension Color {
             red: Double((rgb >> 16) & 0xFF) / 255,
             green: Double((rgb >> 8) & 0xFF) / 255,
             blue: Double(rgb & 0xFF) / 255
+        )
+    }
+}
+
+extension UIColor {
+    /// A colour from a 0xRRGGBB palette constant (the terminal's UIKit views).
+    convenience init(rgb: UInt32) {
+        self.init(
+            red: CGFloat((rgb >> 16) & 0xFF) / 255,
+            green: CGFloat((rgb >> 8) & 0xFF) / 255,
+            blue: CGFloat(rgb & 0xFF) / 255,
+            alpha: 1
         )
     }
 }
@@ -27,3 +43,6 @@ enum AppPalette {
     static let chalk = Color(rgb: Brand.Palette.chalk)
     static let chalkDim = Color(rgb: Brand.Palette.chalkDim)
 }
+
+/// The palette name the platform screens use (IOSPLAT: app lock, pairing): the same colours.
+typealias PlatformPalette = AppPalette

@@ -17,7 +17,7 @@ final class KeychainStore: PlatformKeyStore, @unchecked Sendable {
         }
         guard let data else { return nil }
         guard let text = String(data: data, encoding: .utf8) else {
-            throw PlatformError.Failed(message: "keychain read: the stored value is not text")
+            throw PlatformError.failed("keychain read: the stored value is not text")
         }
         return text
     }

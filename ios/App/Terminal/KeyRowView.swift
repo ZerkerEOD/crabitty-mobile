@@ -21,7 +21,7 @@ final class KeyRowView: UIInputView {
     init() {
         super.init(frame: CGRect(x: 0, y: 0, width: 0, height: 48), inputViewStyle: .keyboard)
         allowsSelfSizing = true
-        backgroundColor = UIColor(terminalRGB: Brand.Palette.ink2)
+        backgroundColor = UIColor(rgb: Brand.Palette.ink2)
         autoresizingMask = [.flexibleWidth]
 
         scroll.showsHorizontalScrollIndicator = false
@@ -189,8 +189,8 @@ final class KeyRowButton: UIButton {
         super.init(frame: .zero)
         var config = UIButton.Configuration.filled()
         config.title = title
-        config.baseForegroundColor = UIColor(terminalRGB: Brand.Palette.chalk)
-        config.baseBackgroundColor = UIColor(terminalRGB: Brand.Palette.ink4)
+        config.baseForegroundColor = UIColor(rgb: Brand.Palette.chalk)
+        config.baseBackgroundColor = UIColor(rgb: Brand.Palette.ink4)
         config.cornerStyle = .medium
         config.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 10, bottom: 6, trailing: 10)
         config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attrs in
@@ -217,30 +217,18 @@ final class KeyRowButton: UIButton {
         guard var config = configuration else { return }
         switch state {
         case .off:
-            config.baseBackgroundColor = UIColor(terminalRGB: Brand.Palette.ink4)
+            config.baseBackgroundColor = UIColor(rgb: Brand.Palette.ink4)
             accessibilityValue = "Off"
             accessibilityTraits = [.button, .keyboardKey]
         case .once:
-            config.baseBackgroundColor = UIColor(terminalRGB: Brand.Palette.crimson)
+            config.baseBackgroundColor = UIColor(rgb: Brand.Palette.crimson)
             accessibilityValue = "On for the next key"
             accessibilityTraits = [.button, .keyboardKey, .selected]
         case .locked:
-            config.baseBackgroundColor = UIColor(terminalRGB: Brand.Palette.crimsonBright)
+            config.baseBackgroundColor = UIColor(rgb: Brand.Palette.crimsonBright)
             accessibilityValue = "Locked"
             accessibilityTraits = [.button, .keyboardKey, .selected]
         }
         configuration = config
-    }
-}
-
-extension UIColor {
-    /// A colour from a 0xRRGGBB palette constant of `Brand.Palette`.
-    convenience init(terminalRGB rgb: UInt32) {
-        self.init(
-            red: CGFloat((rgb >> 16) & 0xFF) / 255,
-            green: CGFloat((rgb >> 8) & 0xFF) / 255,
-            blue: CGFloat(rgb & 0xFF) / 255,
-            alpha: 1
-        )
     }
 }

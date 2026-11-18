@@ -10,7 +10,9 @@ enum PushErrorText {
     static let generic = "Notifications could not be set up."
 
     static func sentence(for error: Error) -> String {
-        guard let error = error as? CoreError else { return generic }
+        guard let error = error as? CoreError else {
+            return error is PlatformError ? UserMessage.text(for: error) : generic
+        }
         switch error {
         case .NotImplemented:
             return notAvailable

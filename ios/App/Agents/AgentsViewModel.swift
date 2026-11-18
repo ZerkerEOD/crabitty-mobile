@@ -17,7 +17,7 @@ final class AgentsChannelBox: @unchecked Sendable {
         let old = self.channel
         self.channel = channel
         lock.unlock()
-        if let old, old !== channel { old.close() }
+        if let old, old !== channel { old.closeChannel() }
     }
 
     func close() {
@@ -107,7 +107,7 @@ final class AgentsViewModel: ObservableObject {
         do {
             let channel = try await source.openAgents(host: host, events: bridge)
             guard gen == generation else {
-                channel.close()
+                channel.closeChannel()
                 return
             }
             box.set(channel)

@@ -10,11 +10,8 @@ struct KeyRowEditorModel: Equatable {
 
     /// The default row of 5.5: Esc, Tab, Ctrl, Alt, arrows, `|`, `~`, `/`, `-`, Home, End,
     /// PgUp, PgDn, the F1 to F12 page, paste, hide keyboard.
-    static let defaultRow: [KeyRowItem] = [
-        .esc, .tab, .ctrl, .alt, .up, .down, .left, .right,
-        .text(text: "|"), .text(text: "~"), .text(text: "/"), .text(text: "-"),
-        .home, .end, .pageUp, .pageDown, .functionPage, .paste, .hideKeyboard,
-    ]
+    /// One list for the editor and the terminal (`TerminalKeyMapping.defaultKeyRow`).
+    static let defaultRow: [KeyRowItem] = TerminalKeyMapping.defaultKeyRow
 
     /// Keys with a fixed meaning, offered by "Add key".
     static let fixedKeys: [KeyRowItem] = [

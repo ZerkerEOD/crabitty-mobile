@@ -2,9 +2,10 @@ import Foundation
 import UIKit
 import UserNotifications
 
-/// The application delegate push needs (mobile.md 8.2 step 1, 7.4). IOSAPP adopts it in
-/// `MainApp` with `@UIApplicationDelegateAdaptor(PushAppDelegate.self)`; if the app needs a
-/// delegate of its own, it subclasses this one and calls `super` in these three methods.
+/// The application delegate push needs (mobile.md 8.2 step 1, 7.4). The app subclasses it
+/// (`AppDelegate`, adopted in `MainApp` with `@UIApplicationDelegateAdaptor`) and calls
+/// `super` in the methods it overrides.
+@MainActor
 class PushAppDelegate: NSObject, UIApplicationDelegate {
     func application(
         _ application: UIApplication,

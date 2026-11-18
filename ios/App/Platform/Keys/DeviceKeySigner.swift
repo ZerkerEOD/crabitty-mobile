@@ -35,11 +35,11 @@ final class DeviceKeySigner: PlatformSigner, @unchecked Sendable {
 
     func sign(alias: String, message: Data) throws -> Data {
         guard let key = try lockedExistingKey(alias: alias) else {
-            throw PlatformError.Unavailable(message: "signing: no key \(alias)")
+            throw PlatformError.unavailable("signing: no key \(alias)")
         }
         let algorithm = SecKeyAlgorithm.ecdsaSignatureMessageX962SHA256
         guard SecKeyIsAlgorithmSupported(key, .sign, algorithm) else {
-            throw PlatformError.Failed(message: "signing: the key does not support ECDSA with SHA-256")
+            throw PlatformError.failed("signing: the key does not support ECDSA with SHA-256")
         }
         var error: Unmanaged<CFError>?
         guard let signature = SecKeyCreateSignature(key, algorithm, message as CFData, &error) as Data? else {
@@ -48,7 +48,7 @@ final class DeviceKeySigner: PlatformSigner, @unchecked Sendable {
         // DER (X9.62) as the interface expects; refused if the platform ever returned
         // anything else, rather than handing the core bytes it would misread.
         guard KeyFormats.isDERECDSASignature(signature) else {
-            throw PlatformError.Failed(message: "signing: unexpected signature format")
+            throw PlatformError.failed("signing: unexpected signature format")
         }
         return signature
     }
@@ -136,7 +136,7 @@ final class DeviceKeySigner: PlatformSigner, @unchecked Sendable {
         switch status {
         case errSecSuccess:
             guard let result, CFGetTypeID(result) == SecKeyGetTypeID() else {
-                throw PlatformError.Failed(message: "device key lookup returned no key")
+                throw PlatformError.failed("device key lookup returned no key")
             }
             return (result as! SecKey) // the type id is checked above
         case errSecItemNotFound:
@@ -168,14 +168,14 @@ final class DeviceKeySigner: PlatformSigner, @unchecked Sendable {
 
     private func publicPoint(of key: SecKey) throws -> Data {
         guard let publicKey = SecKeyCopyPublicKey(key) else {
-            throw PlatformError.Failed(message: "device key has no public key")
+            throw PlatformError.failed("device key has no public key")
         }
         var error: Unmanaged<CFError>?
         guard let point = SecKeyCopyExternalRepresentation(publicKey, &error) as Data? else {
             throw PlatformErrors.from(error, operation: "reading the device public key")
         }
         guard KeyFormats.isUncompressedP256Point(point) else {
-            throw PlatformError.Failed(message: "device public key is not an uncompressed P-256 point")
+            throw PlatformError.failed("device public key is not an uncompressed P-256 point")
         }
         return point
     }

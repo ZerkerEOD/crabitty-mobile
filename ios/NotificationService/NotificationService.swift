@@ -29,9 +29,8 @@ final class NotificationService: UNNotificationServiceExtension {
         self.placeholder = placeholder
         lock.unlock()
 
-        guard let config = ExtensionConfig.load(),
-              let stateDir = PushSharedSettings.stateDirectory(appGroup: config.appGroup)
-        else {
+        let config = ExtensionConfig.load()
+        guard let stateDir = PushSharedSettings.stateDirectory(appGroup: config.appGroup) else {
             gate.deliver(placeholder)
             return
         }

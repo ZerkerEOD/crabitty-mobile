@@ -9,6 +9,7 @@ struct SettingsScreen: View {
     @EnvironmentObject private var app: AppModel
     @EnvironmentObject private var router: AppRouter
     @StateObject private var model: SettingsModel
+    @ObservedObject private var push = PushCoordinator.shared
 
     @State private var relayText = ""
     @State private var syncCodeText = ""
@@ -20,7 +21,8 @@ struct SettingsScreen: View {
 
     init(core: SettingsCore?, status: AppModel.CoreStatus) {
         self.status = status
-        _model = StateObject(wrappedValue: SettingsModel(core: core))
+        _model = StateObject(wrappedValue: SettingsModel(
+            core: core, push: PushCoordinator.shared, lock: AppModel.shared.lock))
     }
 
     var body: some View {
@@ -170,17 +172,26 @@ struct SettingsScreen: View {
         Section {
             Toggle("Hide content in the app switcher and screenshots", isOn: setting(\.secureScreen))
                 .appRow()
-            Toggle("App lock", isOn: setting(\.appLock))
+            Toggle("App lock", isOn: Binding(
+                get: { model.settings.appLock },
+                set: { on in Task { await model.setAppLock(on) } }
+            ))
                 .appRow()
             if model.settings.appLock {
-                Picker("Lock", selection: setting(\.appLockAfterS)) {
+                Picker("Lock", selection: Binding(
+                    get: { model.settings.appLockAfterS },
+                    set: { model.setAppLockAfter($0) }
+                )) {
                     ForEach(SettingsText.lockTimeouts, id: \.self) { seconds in
                         Text(SettingsText.lockTimeoutText(seconds)).tag(seconds)
                     }
                 }
                 .appRow()
             }
-            Toggle("Show notification details on the lock screen", isOn: setting(\.lockscreenDetails))
+            Toggle("Show notification details on the lock screen", isOn: Binding(
+                get: { model.settings.lockscreenDetails },
+                set: { model.setLockscreenDetails($0) }
+            ))
                 .appRow()
             Toggle("Clear copied text after 2 minutes", isOn: setting(\.clipboardClear))
                 .appRow()
@@ -204,6 +215,12 @@ struct SettingsScreen: View {
                 set: { on in Task { await model.setPushEnabled(on) } }
             ))
             .appRow()
+            if case .failed(let sentence) = push.status {
+                Text(verbatim: sentence)
+                    .font(.footnote)
+                    .foregroundStyle(AppPalette.chalkDim)
+                    .appRow()
+            }
         } header: {
             Text("Notifications")
         } footer: {

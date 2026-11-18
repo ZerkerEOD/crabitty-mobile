@@ -3,23 +3,22 @@ import UIKit
 
 /// Where the core keeps its files (mobile.md 6.3) and the `CoreConfig` it starts with.
 ///
-/// The state directory is `<App Group container>/state`: the Notification Service Extension
-/// (IOSPUSH) opens pushes with `openPush(stateDir:)` and must use the same path, built from
-/// `Brand.appGroup` the same way. It is excluded from backups (6.3: a restored phone is a new
-/// device). Without the App Group (an unsigned build, owner item O1) the app falls back to its
-/// own Application Support directory, and pushes cannot be opened by the extension.
+/// The state directory is `<App Group container>/state`, built by
+/// `PushSharedSettings.prepareStateDirectory(appGroup: Brand.appGroup)`: the Notification
+/// Service Extension opens pushes with `openPush(stateDir:)` on
+/// `PushSharedSettings.stateDirectory(appGroup: Brand.appGroup)`, the same function and the
+/// same constant, so the two paths cannot differ. It is excluded from backups (6.3: a restored
+/// phone is a new device). Without the App Group (an unsigned build, owner item O1) the app
+/// falls back to its own Application Support directory, and pushes cannot be opened by the
+/// extension.
 enum AppPaths {
-    static let stateFolder = "state"
-
     static func stateDirectory(fileManager: FileManager = .default) throws -> URL {
-        let base: URL
-        if let group = fileManager.containerURL(forSecurityApplicationGroupIdentifier: Brand.appGroup) {
-            base = group
-        } else {
-            base = try fileManager.url(for: .applicationSupportDirectory, in: .userDomainMask,
-                                       appropriateFor: nil, create: true)
+        if let shared = try PushSharedSettings.prepareStateDirectory(appGroup: Brand.appGroup, fileManager: fileManager) {
+            return shared
         }
-        var dir = base.appendingPathComponent(stateFolder, isDirectory: true)
+        let base = try fileManager.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                       appropriateFor: nil, create: true)
+        var dir = base.appendingPathComponent(PushSharedSettings.stateFolder, isDirectory: true)
         try fileManager.createDirectory(at: dir, withIntermediateDirectories: true)
         var values = URLResourceValues()
         values.isExcludedFromBackup = true

@@ -57,7 +57,7 @@ enum AgentsText {
     /// A plain sentence for an error thrown by a binding call. The core's messages are plain
     /// sentences already (5.3 item 4); the rest get our own.
     static func sentence(for error: Error) -> String {
-        guard let error = error as? CoreError else { return genericFailure }
+        guard let error = error as? CoreError else { return UserMessage.text(for: error) }
         switch error {
         case .Invalid(let message), .Unreachable(let message), .Refused(let message),
              .Expired(let message), .Exists(let message), .Limited(let message):

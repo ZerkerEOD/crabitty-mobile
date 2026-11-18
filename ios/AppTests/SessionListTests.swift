@@ -37,7 +37,7 @@ final class SessionListModelTests: XCTestCase {
     }
 
     func testFailureIsShownInline() async {
-        let core = FakeSessionsCore(host: Fixtures.host(id: "h"), result: .failure(.Unreachable(message: "The host could not be reached over the direct route.")))
+        let core = FakeSessionsCore(host: Fixtures.host(id: "h"), result: .failure(.unreachable("The host could not be reached over the direct route.")))
         let model = SessionListModel(hostID: "h", core: core)
         await model.load()
         XCTAssertEqual(model.errorMessage, "The host could not be reached over the direct route.")

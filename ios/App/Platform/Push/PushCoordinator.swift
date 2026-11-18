@@ -4,16 +4,17 @@ import UserNotifications
 
 /// The app side of push (mobile.md 8.1 to 8.3, 7.4, 5.7). One instance, on the main actor.
 ///
-/// Seams (the app's start-up and settings, IOSAPP):
-/// - `coreFactory`: set in `MainApp.init`; returns the `MobileCore` (building it if needed),
-///   so a background launch for ticket renewal finds a core.
-/// - `attach(core:)`: call once the core exists (runs the foreground steps).
-/// - `setEnabled(_:)`: the settings screen's notifications switch; it also writes
-///   `push_enabled` into the core's settings.
+/// Seams (the app's start-up and settings, IOSAPP), as integrated:
+/// - `coreFactory`: set by `AppDelegate` before launching finishes; returns the app's
+///   `MobileCore` (nil while it starts), so a background launch for ticket renewal finds it.
+/// - `attach(core:)`: `AppModel` calls it once the core exists (runs the foreground steps).
+/// - `setEnabled(_:)`: the settings screen's notifications switch (`SettingsModel` through
+///   `PushControl`); it also writes `push_enabled` into the core's settings.
 /// - `setLockscreenDetails(_:)`: after the settings screen saved `lockscreen_details`, so the
 ///   extension sees it at once (it is also re-read on every foreground).
-/// - `pendingLink` / `consumePendingRoute()`: a tapped notification; the navigation pushes
-///   the returned `Route`.
+/// - `pendingLink` / `consumePendingRoute()`: a tapped notification; `RootView` takes the
+///   returned `Route` to `AppRouter.openNotification(_:)`. Agents links are also posted to
+///   `AgentsDeepLinkInbox` here, so they reach the agents screen through the same path.
 /// - `PushAppDelegate` forwards the APNs callbacks here.
 @MainActor
 final class PushCoordinator: ObservableObject {
@@ -132,6 +133,9 @@ final class PushCoordinator: ObservableObject {
     func consumePendingRoute() async -> Route? {
         guard let link = pendingLink else { return nil }
         pendingLink = nil
+        if let agents = AgentsDeepLink(host: link.host, kind: link.kind, session: link.session) {
+            AgentsDeepLinkInbox.shared.post(agents)
+        }
         let core = currentCore()
         let destination = await PushLinkResolver.destination(for: link) { host in
             guard let core else { return [] }
@@ -239,6 +243,15 @@ final class PushCoordinator: ObservableObject {
         UNUserNotificationCenter.current().setNotificationCategories([category])
     }
 }
+
+/// The settings switch's view of push (`SettingsModel`; tests use a fake).
+@MainActor
+protocol PushControl: AnyObject {
+    func setEnabled(_ on: Bool) async
+    func setLockscreenDetails(_ on: Bool)
+}
+
+extension PushCoordinator: PushControl {}
 
 extension PushDestination {
     var route: Route {

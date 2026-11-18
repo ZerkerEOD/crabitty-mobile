@@ -206,10 +206,10 @@ final class TerminalGestureStateTests: XCTestCase {
     }
 
     func testErrorsBecomePlainSentences() {
-        XCTAssertEqual(TerminalStrings.message(for: CoreError.Unreachable(message: "The host did not answer.")),
+        XCTAssertEqual(TerminalStrings.message(for: CoreError.unreachable("The host did not answer.")),
                        "The host did not answer.")
-        XCTAssertEqual(TerminalStrings.message(for: CoreError.Unreachable(message: "")),
-                       TerminalStrings.fallback(.Unreachable(message: "")))
+        XCTAssertEqual(TerminalStrings.message(for: CoreError.unreachable("")),
+                       TerminalStrings.fallback(.unreachable("")))
         XCTAssertEqual(TerminalStrings.message(for: CoreError.NotImplemented), "This is not available yet.")
         XCTAssertEqual(TerminalStrings.message(for: CoreError.ReadOnly), "This session is view only.")
         XCTAssertEqual(TerminalStrings.message(for: CocoaError(.fileNoSuchFile)), "Something went wrong. Try again.")

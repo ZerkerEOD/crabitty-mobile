@@ -48,7 +48,14 @@ targets:
           - "**/OWNER"
           - "Info.plist"
           - "App.entitlements"
+          # XCTest sources kept beside their package (IOSAGENTS, IOSTERM): built by AppTests
+          # only, never by the app.
+          - "Agents/Tests/**"
+          - "Terminal/Tests/**"
       - path: Brand/Brand.swift
+      # Pure push code shared with the extension (IOSPUSH: payload composition, deep links,
+      # the state directory); it uses no binding type.
+      - path: NotificationService/Shared
       - path: ../bindings/swift/MobileCore
         includes: ["*.swift"]
         optional: true
@@ -87,6 +94,14 @@ targets:
           - "**/OWNER"
           - "Info.plist"
           - "NotificationService.entitlements"
+          # PushTests only.
+          - "Tests/**"
+      # The keychain item layout and access group the app writes with (IOSPLAT), compiled
+      # here too so the extension reads K_notify with exactly the same query (6.2). Neither
+      # file uses a binding type; both read Brand.
+      - path: App/Platform/Keys/KeychainItems.swift
+      - path: App/Platform/Keys/KeychainAccessGroup.swift
+      - path: Brand/Brand.swift
       - path: ../bindings/swift/MobilePush
         includes: ["*.swift"]
         optional: true
@@ -104,17 +119,37 @@ targets:
         SKIP_INSTALL: YES
 
   # XcodeGen sets TEST_HOST and BUNDLE_LOADER for a unit-test target that depends on the app.
+  # Every test directory is compiled into exactly one test target and never into the app or
+  # the extension: AppTests (IOSAPP, IOSPLAT), App/Agents/Tests, App/Terminal/Tests here;
+  # NotificationService/Tests in PushTests.
   AppTests:
     type: bundle.unit-test
     platform: iOS
     sources:
       - path: AppTests
         excludes: ["**/OWNER"]
+      - path: App/Agents/Tests
+      - path: App/Terminal/Tests
     dependencies:
       - target: App
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(BRAND_BUNDLE_ID).tests
+        GENERATE_INFOPLIST_FILE: YES
+
+  # IOSPUSH: logic tests of the push payload handling, without a host app and without any
+  # Rust library (they compile the binding-free push sources directly).
+  PushTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: NotificationService/Shared
+      - path: NotificationService/Tests
+      - path: App/Platform/Push/PushToken.swift
+      - path: App/Platform/Push/PushDestination.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BRAND_BUNDLE_ID).pushtests
         GENERATE_INFOPLIST_FILE: YES
 
   AppUITests:
@@ -140,4 +175,5 @@ schemes:
     test:
       targets:
         - AppTests
+        - PushTests
         - AppUITests

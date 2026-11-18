@@ -2,7 +2,8 @@ import SwiftUI
 
 /// App-level navigation: the `NavigationStack` path over `Route` (root: the host list) and the
 /// first-open splash shown above it (mobile.md 5.1). Other packages navigate with `open`,
-/// `show`, `pairingFinished` and `openNotification` (IOSPUSH, 5.7).
+/// `show`, `pairingFinished` and `openNotification` (a tapped notification, 5.7: the route
+/// `PushCoordinator.consumePendingRoute()` resolved).
 @MainActor
 final class AppRouter: ObservableObject {
     @Published var path: [Route] = []
@@ -54,14 +55,16 @@ final class AppRouter: ObservableObject {
     }
 
     /// A tapped notification (5.7): the session named in it, the host's session list when no
-    /// session is named, or the Agents screen for `plugin:agents/*` kinds.
-    func openNotification(host: String, session: String?, agents: Bool) {
-        if agents {
-            show([.sessions(host: host), .agents(host: host)])
-        } else if let session, !session.isEmpty {
-            show([.sessions(host: host), .terminal(host: host, session: session)])
-        } else {
-            show([.sessions(host: host)])
+    /// session is named (or it is gone), or the Agents screen for `plugin:agents/*` kinds,
+    /// always above the host's session list so "Back" leads there.
+    func openNotification(_ route: Route) {
+        switch route {
+        case .terminal(let host, _), .agents(let host), .newSession(let host, _):
+            show([.sessions(host: host), route])
+        case .sessions:
+            show([route])
+        default:
+            open(route)
         }
     }
 

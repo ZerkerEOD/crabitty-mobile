@@ -1,9 +1,10 @@
 import SwiftUI
 import UIKit
 
-/// The app's one shared state (mobile.md 4.2, 12): starts the core, forwards lifecycle,
-/// network and memory events to it, keeps the router, and relays the core's events to the
-/// screens. Other packages read it from the environment (`@EnvironmentObject var app:
+/// The app's one shared state (mobile.md 4.2, 12): starts the core, hands it to the app-wide
+/// owners (`CoreLifecycleBridge` for every lifecycle and network call, `PushCoordinator` for
+/// push, `AppLock` for the lock policy), keeps the router, and relays the core's events to
+/// the screens. Other packages read it from the environment (`@EnvironmentObject var app:
 /// AppModel`) or, outside views, through `AppModel.shared`.
 @MainActor
 final class AppModel: ObservableObject {
@@ -27,21 +28,15 @@ final class AppModel: ObservableObject {
     @Published private(set) var syncInfo: SyncInfo?
 
     let router: AppRouter
-    private(set) var modules: [AppModule] = []
+    /// The app lock (5.8, IOSPLAT). Off until the core's settings are read at start.
+    let lock: AppLock
 
     private var launched = false
     private var restoredLastView = false
-    private var inBackground = true
-    private var graceTask: UIBackgroundTaskIdentifier = .invalid
-    private var graceGeneration = 0
-    private let network = NetworkWatcher()
 
-    /// iOS keeps a backgrounded app running for a short task window; the core's grace detach
-    /// (5.9, 12.2) happens inside it. At most 25 s.
-    static let graceSeconds: UInt64 = 25
-
-    init(router: AppRouter) {
+    init(router: AppRouter, lock: AppLock = AppLock(policy: .off)) {
         self.router = router
+        self.lock = lock
         router.onSplashFinished = { [weak self] in
             self?.restoreLastViewIfNeeded()
         }
@@ -54,15 +49,11 @@ final class AppModel: ObservableObject {
 
     // MARK: launch and core start
 
-    /// From `application(_:didFinishLaunchingWithOptions:)`.
+    /// From `application(_:didFinishLaunchingWithOptions:)` (`AppDelegate`).
     func didFinishLaunching() {
         guard !launched else { return }
         launched = true
         guard !Self.isUnitTestHost else { return }
-        modules = Seams.modules()
-        for module in modules {
-            module.didFinishLaunching(app: self)
-        }
         startCore()
     }
 
@@ -97,15 +88,12 @@ final class AppModel: ObservableObject {
             status = .ready
             syncInfo = started.syncInfo()
             hostsRevision += 1
-            network.start { [started] kind in
-                started.onNetworkChanged(kind: kind)
-            }
-            for module in modules {
-                module.coreStarted(started)
-            }
-            if !inBackground {
-                started.onForeground()
-            }
+            let settings = started.settings()
+            lock.applyLaunchPolicy(AppLockPolicy(enabled: settings.appLock, afterSeconds: settings.appLockAfterS))
+            // The one owner of onForeground/onBackground/onMemoryWarning/shutdown/
+            // onNetworkChanged and of the grace's background task.
+            CoreLifecycleBridge.shared.install(core: started)
+            PushCoordinator.shared.attach(core: started)
             restoreLastViewIfNeeded()
         case .failure(let error):
             status = .failed(UserMessage.text(for: error))
@@ -145,74 +133,5 @@ final class AppModel: ObservableObject {
             hostAlerts.removeAll()
         }
         hostsRevision += 1
-    }
-
-    // MARK: lifecycle (12.2)
-
-    func phaseChanged(_ phase: ScenePhase) {
-        switch phase {
-        case .active, .inactive:
-            if inBackground {
-                inBackground = false
-                endGraceTask()
-                core?.onForeground()
-            }
-        case .background:
-            if !inBackground {
-                inBackground = true
-                core?.onBackground()
-                beginGraceTask()
-            }
-        @unknown default:
-            break
-        }
-        for module in modules {
-            module.phaseChanged(phase)
-        }
-    }
-
-    func memoryWarning() {
-        core?.onMemoryWarning()
-    }
-
-    func willTerminate() {
-        network.stop()
-        core?.shutdown()
-    }
-
-    func didRegisterForRemoteNotifications(deviceToken: Data) {
-        for module in modules {
-            module.didRegisterForRemoteNotifications(deviceToken: deviceToken)
-        }
-    }
-
-    func didFailToRegisterForRemoteNotifications(error: Error) {
-        for module in modules {
-            module.didFailToRegisterForRemoteNotifications(error: error)
-        }
-    }
-
-    private func beginGraceTask() {
-        guard graceTask == .invalid, core != nil else { return }
-        graceGeneration += 1
-        let generation = graceGeneration
-        graceTask = UIApplication.shared.beginBackgroundTask(withName: "detach") { [weak self] in
-            // The system calls this on the main thread when the window is about to close.
-            MainActor.assumeIsolated {
-                self?.endGraceTask()
-            }
-        }
-        Task { [weak self] in
-            try? await Task.sleep(nanoseconds: Self.graceSeconds * 1_000_000_000)
-            guard let self, self.graceGeneration == generation else { return }
-            self.endGraceTask()
-        }
-    }
-
-    private func endGraceTask() {
-        guard graceTask != .invalid else { return }
-        let task = graceTask
-        graceTask = .invalid
-        UIApplication.shared.endBackgroundTask(task)
     }
 }

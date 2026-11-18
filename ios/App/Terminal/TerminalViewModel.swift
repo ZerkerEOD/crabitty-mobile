@@ -2,13 +2,6 @@ import Combine
 import UIKit
 import UniformTypeIdentifiers
 
-/// What the terminal screen attaches to: an existing session (`Route.terminal`) or a new one
-/// (the session list's "New session", mobile.md 5.4).
-enum TerminalTarget: Hashable {
-    case existing(id: String)
-    case new(name: String?)
-}
-
 /// A link tapped on the surface (5.5: the sheet shows the full URL).
 struct TerminalLinkSheet: Identifiable, Equatable {
     let id = UUID()
@@ -41,7 +34,10 @@ final class TerminalViewModel: ObservableObject {
 
     let core: MobileCore
     let host: String
-    let target: TerminalTarget
+    /// What the screen attaches to: the interface's own `AttachTarget` (iOS integration: one
+    /// enum for it), `.existing(id:)` for `Route.terminal` and `.new(name:)` for
+    /// `Route.newSession` (the session list's "New session", mobile.md 5.4).
+    let target: AttachTarget
 
     // Published screen state
     @Published private(set) var state: ConnState = .connecting
@@ -93,19 +89,14 @@ final class TerminalViewModel: ObservableObject {
     private var announcer: Timer?
     private var lastAnnounced = ""
     private var observers: [NSObjectProtocol] = []
-    private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
-    private var graceTimer: Timer?
     private var stopped = false
     private var detachedForBackground = false
     private var lastViewPane: UInt64?
 
     static let fullKeyboardKey = "terminal.fullKeyboard.v1"
     static let readOutputKey = "terminal.readNewOutput.v1"
-    /// The grace while in the background on iOS (5.9: until the background task window ends,
-    /// at most 25 s).
-    static let backgroundGrace: TimeInterval = 25
 
-    init(core: MobileCore, host: String, target: TerminalTarget) {
+    init(core: MobileCore, host: String, target: AttachTarget) {
         self.core = core
         self.host = host
         self.target = target
@@ -142,7 +133,6 @@ final class TerminalViewModel: ObservableObject {
         countdown = nil
         announcer?.invalidate()
         announcer = nil
-        endBackgroundTask()
         if let session {
             session.detachSurface()
             session.detach()
@@ -198,8 +188,8 @@ final class TerminalViewModel: ObservableObject {
 
     private func attachTarget() -> AttachTarget {
         switch target {
-        case .existing(let id):
-            return .existing(id: id)
+        case .existing:
+            return target
         case .new(let name):
             // After the first attach of a new session, re-attach goes to the session it made
             // (the core records it as the last view, 6.3).
@@ -582,6 +572,7 @@ final class TerminalViewModel: ObservableObject {
         on(UIScene.didActivateNotification) { m, _ in m.sceneDidBecomeActive() }
         on(UIScene.didEnterBackgroundNotification) { m, _ in m.sceneDidEnterBackground() }
         on(UIScene.willEnterForegroundNotification) { m, _ in m.sceneWillEnterForeground() }
+        on(.coreGraceEnded) { m, _ in m.graceEnded() }
         on(UIScreen.capturedDidChangeNotification) { m, _ in m.captureChanged() }
     }
 
@@ -614,25 +605,18 @@ final class TerminalViewModel: ObservableObject {
         view?.window?.windowScene?.screen.isCaptured ?? false
     }
 
-    /// 12.2: the renderer stops drawing; the attachment stays for the grace (5.9), held open
-    /// by a background task; when the task's time runs out the detach is sent first.
+    /// 12.2: the renderer stops drawing; the attachment stays for the grace (5.9). The one
+    /// background task that holds the process open for it is `CoreLifecycleBridge`'s.
     private func sceneDidEnterBackground() {
         guard !stopped else { return }
         view?.surfaceView.setVisible(false)
         view?.terminalInput.stopKeyRepeat()
-        guard session != nil, backgroundTask == .invalid else { return }
-        backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "terminal.grace") { [weak self] in
-            // The expiration handler runs on the main thread.
-            MainActor.assumeIsolated { self?.graceEnded() }
-        }
-        let timer = Timer(timeInterval: Self.backgroundGrace, repeats: false) { [weak self] _ in
-            MainActor.assumeIsolated { self?.graceEnded() }
-        }
-        RunLoop.main.add(timer, forMode: .common)
-        graceTimer = timer
     }
 
+    /// The grace ended (`.coreGraceEnded`, posted before the background task ends): this
+    /// screen's attachment is detached now. The core detaches after its own grace as well.
     private func graceEnded() {
+        guard !stopped else { return }
         if let session {
             session.detachSurface()
             session.detach()
@@ -640,23 +624,12 @@ final class TerminalViewModel: ObservableObject {
         }
         session = nil
         hasSession = false
-        endBackgroundTask()
-    }
-
-    private func endBackgroundTask() {
-        graceTimer?.invalidate()
-        graceTimer = nil
-        if backgroundTask != .invalid {
-            UIApplication.shared.endBackgroundTask(backgroundTask)
-            backgroundTask = .invalid
-        }
     }
 
     /// Back within the grace: nothing to do. After a detach: attach again to the same
     /// session (12.3); the core sends a fresh snapshot.
     private func sceneWillEnterForeground() {
         guard !stopped else { return }
-        endBackgroundTask()
         settings = core.settings()
         view?.terminalInput.settingsChanged()
         view?.surfaceView.retry()
@@ -664,8 +637,9 @@ final class TerminalViewModel: ObservableObject {
             detachedForBackground = false
             attach()
         } else {
-            // The core reconnects live links itself (12.2); if it reports this one detached
-            // shortly after, attach again.
+            // The core reconnects live links itself (12.2) and `attach` is idempotent; this
+            // is only a fallback: if the core reports this one detached shortly after, attach
+            // again.
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
                 MainActor.assumeIsolated {
                     guard let self, !self.stopped, self.isDetached, self.attachTask == nil else { return }

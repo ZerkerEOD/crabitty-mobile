@@ -4,6 +4,10 @@ import Foundation
 /// SHELL-RULES: every binding call can fail). The core's own messages are already plain,
 /// sanitised sentences; the cases without one get a fixed sentence here. Never the error's
 /// debug description, which is not meant for people.
+///
+/// The app's one general mapping (iOS integration). Screens with their own wording keep it
+/// for the core's errors (`PairText`, `TerminalStrings`, `AgentsText`, `PushErrorText`) and
+/// come here for everything else.
 enum UserMessage {
     static let generic = "Something went wrong. Try again."
 

@@ -3,12 +3,12 @@ import XCTest
 
 final class UserMessageTests: XCTestCase {
     func testCoreSentencesPassThrough() {
-        XCTAssertEqual(UserMessage.text(for: CoreError.Expired(message: "The invitation expired.")), "The invitation expired.")
-        XCTAssertEqual(UserMessage.text(for: CoreError.Refused(message: " The host refused the pairing. ")), "The host refused the pairing.")
+        XCTAssertEqual(UserMessage.text(for: CoreError.expired("The invitation expired.")), "The invitation expired.")
+        XCTAssertEqual(UserMessage.text(for: CoreError.refused(" The host refused the pairing. ")), "The host refused the pairing.")
     }
 
     func testEmptyMessagesGetASentence() {
-        XCTAssertEqual(UserMessage.text(for: CoreError.Unreachable(message: "")), "The host could not be reached.")
+        XCTAssertEqual(UserMessage.text(for: CoreError.unreachable("")), "The host could not be reached.")
     }
 
     func testCasesWithoutMessage() {
@@ -18,7 +18,7 @@ final class UserMessageTests: XCTestCase {
     }
 
     func testInternalDetailsAreNotShown() {
-        XCTAssertEqual(UserMessage.text(for: CoreError.Internal(message: "panic at api/rt.rs:42")), UserMessage.generic)
+        XCTAssertEqual(UserMessage.text(for: CoreError.internalFailure("panic at api/rt.rs:42")), UserMessage.generic)
     }
 
     func testOtherErrors() {
@@ -52,14 +52,8 @@ final class AboutInfoTests: XCTestCase {
     }
 }
 
-final class NetworkKindTests: XCTestCase {
-    func testMapping() {
-        XCTAssertEqual(NetworkWatcher.kind(satisfied: false, wifi: true, cellular: true), .none)
-        XCTAssertEqual(NetworkWatcher.kind(satisfied: true, wifi: true, cellular: true), .wifi)
-        XCTAssertEqual(NetworkWatcher.kind(satisfied: true, wifi: false, cellular: true), .cellular)
-        XCTAssertEqual(NetworkWatcher.kind(satisfied: true, wifi: false, cellular: false), .other)
-    }
-}
+// The network kind mapping is tested with `NetworkChangeFilter` (App/Terminal/Tests): its
+// `CoreLifecycleBridge` is the one NWPathMonitor of the app.
 
 final class ResourceTests: XCTestCase {
     func testPushPlaceholderIsLocalised() {

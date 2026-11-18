@@ -1,23 +1,18 @@
 import Foundation
 
-/// The extension's App Group and keychain access group, from its own Info.plist (whose values
-/// come from Brand.xcconfig at build time, so no identifier is spelled in code).
+/// The extension's App Group and keychain access group. Both come from the same sources as
+/// the app's (iOS integration), so the two targets cannot disagree:
+/// - App Group: `Brand.appGroup` (the app's `AppPaths` uses the same constant; the state
+///   directory is `PushSharedSettings.stateDirectory(appGroup:)` in both).
+/// - Keychain group: `KeychainAccessGroup.resolved` (App/Platform/Keys, compiled into this
+///   target too): the Info.plist value `KeychainAccessGroup`, else a probe of the default
+///   group, else nil (the query then searches every group the extension holds, which is the
+///   shared one only, NotificationService.entitlements).
 struct ExtensionConfig {
-    static let appGroupInfoKey = "PushAppGroup"
-    static let keychainGroupInfoKey = "PushKeychainGroup"
-
     let appGroup: String
-    /// Nil when the build did not expand it; the keychain query then searches every access
-    /// group the extension holds, which is the shared one only (NotificationService.entitlements).
     let keychainGroup: String?
 
-    static func load(from bundle: Bundle = .main) -> ExtensionConfig? {
-        guard let group = PushSharedSettings.resolvedInfoValue(bundle.object(forInfoDictionaryKey: appGroupInfoKey)) else {
-            return nil
-        }
-        return ExtensionConfig(
-            appGroup: group,
-            keychainGroup: PushSharedSettings.resolvedInfoValue(bundle.object(forInfoDictionaryKey: keychainGroupInfoKey))
-        )
+    static func load() -> ExtensionConfig {
+        ExtensionConfig(appGroup: Brand.appGroup, keychainGroup: KeychainAccessGroup.resolved)
     }
 }

@@ -1,10 +1,7 @@
-#if canImport(XCTest)
 // View-model tests of the agents screens (mobile.md 5.6, 9). Written, not run: no Mac (O2).
 //
 // These files live in the package's own directory (`ios/App/Agents/Tests/`). They belong to
-// the AppTests target, not to the App target: `ios/project.yml` (integration-owned) excludes
-// `Agents/Tests/**` from App and adds `App/Agents/Tests` to AppTests (integration.diff of
-// IOSAGENTS). The `canImport(XCTest)` guard keeps the App target building even before that.
+// the AppTests target only: `ios/project.yml` excludes `Agents/Tests/**` from App.
 import XCTest
 @testable import App
 
@@ -42,10 +39,10 @@ final class AgentsViewModelTests: XCTestCase {
     }
 
     func testCoreMessagesAreShownAndOthersGetOwnSentences() {
-        XCTAssertEqual(AgentsText.sentence(for: CoreError.Unreachable(message: "The host cannot be reached.")),
+        XCTAssertEqual(AgentsText.sentence(for: CoreError.unreachable("The host cannot be reached.")),
                        "The host cannot be reached.")
-        XCTAssertEqual(AgentsText.sentence(for: CoreError.Refused(message: "")), AgentsText.genericFailure)
-        XCTAssertEqual(AgentsText.sentence(for: CoreError.Internal(message: "panic at api.rs:12")),
+        XCTAssertEqual(AgentsText.sentence(for: CoreError.refused("")), AgentsText.genericFailure)
+        XCTAssertEqual(AgentsText.sentence(for: CoreError.internalFailure("panic at api.rs:12")),
                        AgentsText.genericFailure)
         XCTAssertEqual(AgentsText.sentence(for: CoreError.NotImplemented), AgentsText.notAvailable)
         XCTAssertEqual(AgentsText.sentence(for: CoreError.NotPaired(host: "h1")), "This host is no longer paired.")
@@ -54,7 +51,7 @@ final class AgentsViewModelTests: XCTestCase {
     }
 
     func testUnreachableOpenFailsWithCoreSentence() async {
-        source.openError = CoreError.Unreachable(message: "The host cannot be reached.")
+        source.openError = CoreError.unreachable("The host cannot be reached.")
         let model = await openModel()
         XCTAssertEqual(model.phase, .failed("The host cannot be reached."))
     }
@@ -311,7 +308,7 @@ final class AgentsViewModelTests: XCTestCase {
 
     func testPromptErrorShowsSentence() async {
         channel.sessionsValue = [AgentsFixtures.session("s1")]
-        channel.promptError = CoreError.Unreachable(message: "The host cannot be reached.")
+        channel.promptError = CoreError.unreachable("The host cannot be reached.")
         let model = await openModel()
         XCTAssertFalse(model.sendPrompt("s1", text: "go"))
         XCTAssertEqual(model.actionError, "The host cannot be reached.")
@@ -407,4 +404,3 @@ final class AgentsViewModelTests: XCTestCase {
         XCTAssertNil(inbox.take(host: "h1"))
     }
 }
-#endif

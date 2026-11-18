@@ -16,11 +16,16 @@ final class SettingsModel: ObservableObject {
     @Published var notice: String?
 
     private let core: SettingsCore?
-    private let notificationCenter: NotificationCenter
+    /// Push (IOSPUSH's `PushCoordinator` in the app): the notifications switch and the
+    /// lock-screen mirror read by the extension.
+    private let push: PushControl?
+    /// The app lock (IOSPLAT's `AppLock`, owned by `AppModel`).
+    private let lock: AppLock?
 
-    init(core: SettingsCore?, notificationCenter: NotificationCenter = .default) {
+    init(core: SettingsCore?, push: PushControl? = nil, lock: AppLock? = nil) {
         self.core = core
-        self.notificationCenter = notificationCenter
+        self.push = push
+        self.lock = lock
         self.settings = core?.settings() ?? Self.placeholder
     }
 
@@ -82,21 +87,47 @@ final class SettingsModel: ObservableObject {
         update { $0.keyRow = items }
     }
 
-    // MARK: notifications
+    // MARK: privacy
 
-    /// Saves the choice, unregisters everywhere when turned off (8.2 item 5), and tells IOSPUSH
-    /// (`Notification.Name.pushPreferenceChanged`), which registers with APNs when turned on.
-    func setPushEnabled(_ on: Bool) async {
-        update { $0.pushEnabled = on }
-        guard settings.pushEnabled == on, let core else { return }
-        if !on {
-            do {
-                try await core.pushUnregister()
-            } catch {
-                errorMessage = UserMessage.text(for: error)
+    /// The lock-screen details switch (5.8): saved, then mirrored for the extension at once.
+    func setLockscreenDetails(_ on: Bool) {
+        update { $0.lockscreenDetails = on }
+        push?.setLockscreenDetails(settings.lockscreenDetails)
+    }
+
+    /// The app lock switch (5.8). Turning it on first proves the owner can unlock (Face ID,
+    /// Touch ID or the passcode), so nobody locks themselves out; turning it off is immediate.
+    func setAppLock(_ on: Bool) async {
+        if on, let lock {
+            let (ok, why) = await lock.confirmEnable()
+            guard ok else {
+                if let why { errorMessage = why }
+                return
             }
         }
-        notificationCenter.post(name: .pushPreferenceChanged, object: nil, userInfo: ["enabled": on])
+        update { $0.appLock = on }
+        applyLockPolicy()
+    }
+
+    func setAppLockAfter(_ seconds: UInt32) {
+        update { $0.appLockAfterS = seconds }
+        applyLockPolicy()
+    }
+
+    private func applyLockPolicy() {
+        lock?.update(policy: AppLockPolicy(enabled: settings.appLock, afterSeconds: settings.appLockAfterS))
+    }
+
+    // MARK: notifications
+
+    /// The notifications switch (5.8, 8.2), handled by push alone: `setEnabled` asks for
+    /// permission, saves `push_enabled` and registers with APNs when turned on, and saves it
+    /// and unregisters everywhere when turned off (8.2 item 5). The status sentence is push's
+    /// (`PushCoordinator.status`, shown by the screen).
+    func setPushEnabled(_ on: Bool) async {
+        guard core != nil, let push else { return }
+        await push.setEnabled(on)
+        reload()
     }
 
     // MARK: relay URL (5.8; section 16: "Relay URL" and nothing else)

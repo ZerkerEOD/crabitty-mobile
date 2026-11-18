@@ -82,11 +82,11 @@ final class AppRouterTests: XCTestCase {
 
     func testNotificationTargets() {
         let router = makeRouter()
-        router.openNotification(host: "h", session: "0b", agents: false)
+        router.openNotification(.terminal(host: "h", session: "0b"))
         XCTAssertEqual(router.path, [.sessions(host: "h"), .terminal(host: "h", session: "0b")])
-        router.openNotification(host: "h", session: nil, agents: false)
+        router.openNotification(.sessions(host: "h"))
         XCTAssertEqual(router.path, [.sessions(host: "h")])
-        router.openNotification(host: "h", session: "0b", agents: true)
+        router.openNotification(.agents(host: "h"))
         XCTAssertEqual(router.path, [.sessions(host: "h"), .agents(host: "h")])
     }
 }

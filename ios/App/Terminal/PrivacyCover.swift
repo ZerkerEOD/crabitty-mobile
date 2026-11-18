@@ -20,9 +20,9 @@ enum PrivacyCover {
         cover?.removeFromSuperview()
         let view = UIView(frame: window.bounds)
         view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        view.backgroundColor = UIColor(terminalRGB: Brand.Palette.ink)
+        view.backgroundColor = UIColor(rgb: Brand.Palette.ink)
         let mark = UIImageView(image: UIImage(systemName: "lock.fill"))
-        mark.tintColor = UIColor(terminalRGB: Brand.Palette.crimson)
+        mark.tintColor = UIColor(rgb: Brand.Palette.crimson)
         mark.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 40, weight: .regular)
         mark.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(mark)

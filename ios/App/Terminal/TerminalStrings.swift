@@ -46,7 +46,8 @@ enum TerminalStrings {
     /// sentences (5.3 item 4; refusals use fixed texts, 8.2); the rest get ours.
     static func message(for error: Error) -> String {
         guard let core = error as? CoreError else {
-            return "Something went wrong. Try again."
+            // Not the core's error (a platform failure): the app's shared sentences.
+            return UserMessage.text(for: error)
         }
         switch core {
         case .Invalid(let message),

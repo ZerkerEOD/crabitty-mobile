@@ -10,7 +10,7 @@ import SwiftUI
 struct TerminalScreen: View {
     @StateObject private var model: TerminalViewModel
 
-    init(core: MobileCore, host: String, target: TerminalTarget) {
+    init(core: MobileCore, host: String, target: AttachTarget) {
         _model = StateObject(wrappedValue: TerminalViewModel(core: core, host: host, target: target))
     }
 
@@ -38,14 +38,14 @@ struct TerminalScreen: View {
                 }
             }
         }
-        .background(Color(terminalRGB: Brand.Palette.ink).ignoresSafeArea())
+        .background(Color(rgb: Brand.Palette.ink).ignoresSafeArea())
         .navigationTitle(model.title.isEmpty ? (model.layout?.sessionName ?? "") : model.title)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Color(terminalRGB: Brand.Palette.ink1), for: .navigationBar)
+        .toolbarBackground(Color(rgb: Brand.Palette.ink1), for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(.dark, for: .navigationBar)
         .preferredColorScheme(.dark)
-        .tint(Color(terminalRGB: Brand.Palette.crimsonBright))
+        .tint(Color(rgb: Brand.Palette.crimsonBright))
         .toolbar { toolbarContent }
         .onAppear { model.start() }
         .onDisappear { model.stop() }
@@ -159,13 +159,13 @@ private struct TerminalStatusBar: View {
                 .accessibilityHidden(true)
             Text(model.stateText)
                 .font(.footnote)
-                .foregroundStyle(Color(terminalRGB: Brand.Palette.chalkDim))
+                .foregroundStyle(Color(rgb: Brand.Palette.chalkDim))
                 .lineLimit(1)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 4)
-        .background(Color(terminalRGB: Brand.Palette.ink1))
+        .background(Color(rgb: Brand.Palette.ink1))
         .accessibilityElement(children: .combine)
     }
 
@@ -173,8 +173,8 @@ private struct TerminalStatusBar: View {
         switch model.state {
         case .live: return Color(red: 0.2, green: 0.75, blue: 0.35)
         case .connecting, .reconnecting: return Color(red: 0.95, green: 0.7, blue: 0.2)
-        case .paused, .detached: return Color(terminalRGB: Brand.Palette.chalkDim)
-        case .ended: return Color(terminalRGB: Brand.Palette.crimsonBright)
+        case .paused, .detached: return Color(rgb: Brand.Palette.chalkDim)
+        case .ended: return Color(rgb: Brand.Palette.crimsonBright)
         }
     }
 }
@@ -190,10 +190,10 @@ private struct TerminalBanner: View {
             Text(text).font(.subheadline.weight(.semibold))
             Spacer(minLength: 0)
         }
-        .foregroundStyle(Color(terminalRGB: Brand.Palette.chalk))
+        .foregroundStyle(Color(rgb: Brand.Palette.chalk))
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
-        .background(Color(terminalRGB: Brand.Palette.crimsonDeep))
+        .background(Color(rgb: Brand.Palette.crimsonDeep))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(text))
         .accessibilityHint(Text(detail))
@@ -208,7 +208,7 @@ private struct TerminalMessageBar: View {
         HStack(alignment: .top, spacing: 8) {
             Text(verbatim: text)
                 .font(.footnote)
-                .foregroundStyle(Color(terminalRGB: Brand.Palette.chalk))
+                .foregroundStyle(Color(rgb: Brand.Palette.chalk))
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button(action: dismiss) {
                 Image(systemName: "xmark")
@@ -217,7 +217,7 @@ private struct TerminalMessageBar: View {
             .accessibilityLabel(TerminalStrings.close)
         }
         .padding(.leading, 12)
-        .background(Color(terminalRGB: Brand.Palette.ink3))
+        .background(Color(rgb: Brand.Palette.ink3))
     }
 }
 
@@ -231,14 +231,14 @@ private struct TerminalEndedOverlay: View {
             Text(model.stateText)
                 .font(.headline)
                 .multilineTextAlignment(.center)
-                .foregroundStyle(Color(terminalRGB: Brand.Palette.chalk))
+                .foregroundStyle(Color(rgb: Brand.Palette.chalk))
             Button(TerminalStrings.reattach) { model.reattach() }
                 .buttonStyle(.borderedProminent)
                 .frame(minHeight: 44)
         }
         .padding(24)
         .background(
-            RoundedRectangle(cornerRadius: 12).fill(Color(terminalRGB: Brand.Palette.ink3).opacity(0.95))
+            RoundedRectangle(cornerRadius: 12).fill(Color(rgb: Brand.Palette.ink3).opacity(0.95))
         )
         .padding(24)
     }
@@ -259,12 +259,12 @@ private struct TerminalSearchBar: View {
                 .focused($focused)
                 .onSubmit { model.runSearch(backwards: true) }
                 .padding(8)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Color(terminalRGB: Brand.Palette.ink3)))
-                .foregroundStyle(Color(terminalRGB: Brand.Palette.chalk))
+                .background(RoundedRectangle(cornerRadius: 8).fill(Color(rgb: Brand.Palette.ink3)))
+                .foregroundStyle(Color(rgb: Brand.Palette.chalk))
             if let state = model.searchState {
                 Text(TerminalStrings.searchCount(state))
                     .font(.footnote.monospacedDigit())
-                    .foregroundStyle(Color(terminalRGB: Brand.Palette.chalkDim))
+                    .foregroundStyle(Color(rgb: Brand.Palette.chalkDim))
             }
             Button { model.runSearch(backwards: true) } label: {
                 Image(systemName: "chevron.up").frame(minWidth: 44, minHeight: 44)
@@ -280,7 +280,7 @@ private struct TerminalSearchBar: View {
             .accessibilityLabel(TerminalStrings.searchClose)
         }
         .padding(.horizontal, 8)
-        .background(Color(terminalRGB: Brand.Palette.ink1))
+        .background(Color(rgb: Brand.Palette.ink1))
         .onAppear { focused = model.searchQuery.isEmpty }
     }
 }
@@ -297,18 +297,18 @@ private struct TerminalLinkSheetView: View {
         VStack(alignment: .leading, spacing: 16) {
             Text(TerminalStrings.linkTitle)
                 .font(.headline)
-                .foregroundStyle(Color(terminalRGB: Brand.Palette.chalk))
+                .foregroundStyle(Color(rgb: Brand.Palette.chalk))
             ScrollView {
                 Text(verbatim: link.url)
                     .font(.body.monospaced())
-                    .foregroundStyle(Color(terminalRGB: Brand.Palette.chalk))
+                    .foregroundStyle(Color(rgb: Brand.Palette.chalk))
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             if !link.openable {
                 Text(TerminalStrings.linkNotOpenable)
                     .font(.footnote)
-                    .foregroundStyle(Color(terminalRGB: Brand.Palette.chalkDim))
+                    .foregroundStyle(Color(rgb: Brand.Palette.chalkDim))
             }
             HStack {
                 if link.openable {
@@ -326,7 +326,7 @@ private struct TerminalLinkSheetView: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color(terminalRGB: Brand.Palette.ink2).ignoresSafeArea())
+        .background(Color(rgb: Brand.Palette.ink2).ignoresSafeArea())
         .preferredColorScheme(.dark)
     }
 }
@@ -350,7 +350,7 @@ private struct TerminalPanePicker: View {
                             } label: {
                                 HStack {
                                     Text(verbatim: TerminalStrings.paneTitle(pane))
-                                        .foregroundStyle(Color(terminalRGB: Brand.Palette.chalk))
+                                        .foregroundStyle(Color(rgb: Brand.Palette.chalk))
                                     Spacer()
                                     if pane.focused && tab.active {
                                         Image(systemName: "checkmark")
@@ -366,7 +366,7 @@ private struct TerminalPanePicker: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Color(terminalRGB: Brand.Palette.ink2))
+            .background(Color(rgb: Brand.Palette.ink2))
             .navigationTitle(TerminalStrings.panes)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -376,12 +376,5 @@ private struct TerminalPanePicker: View {
             }
         }
         .preferredColorScheme(.dark)
-    }
-}
-
-extension Color {
-    /// A colour from a 0xRRGGBB palette constant of `Brand.Palette`.
-    init(terminalRGB rgb: UInt32) {
-        self.init(uiColor: UIColor(terminalRGB: rgb))
     }
 }

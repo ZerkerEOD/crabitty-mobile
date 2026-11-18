@@ -28,7 +28,6 @@ protocol SettingsCore: AnyObject {
     func deviceFingerprint() throws -> String
     func deviceHardware() -> HardwareLevel
     func forgetEverything() async throws
-    func pushUnregister() async throws
 }
 
 protocol DiagnosticsCore: AnyObject {

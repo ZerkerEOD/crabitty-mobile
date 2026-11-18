@@ -755,7 +755,7 @@ final class SelectionHandleView: UIView {
     }
 
     override func draw(_ rect: CGRect) {
-        let color = UIColor(terminalRGB: Brand.Palette.crimsonBright)
+        let color = UIColor(rgb: Brand.Palette.crimsonBright)
         color.setFill()
         let stemRect = CGRect(
             x: bounds.midX - 1,

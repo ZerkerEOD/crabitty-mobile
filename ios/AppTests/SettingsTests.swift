@@ -13,7 +13,7 @@ final class SettingsModelTests: XCTestCase {
 
     func testRefusedChangeRollsBack() {
         let core = FakeSettingsCore()
-        core.refuseUpdate = .Storage(message: "The settings file is damaged.")
+        core.refuseUpdate = .storage("The settings file is damaged.")
         let model = SettingsModel(core: core)
         model.update { $0.secureScreen = false }
         XCTAssertTrue(model.settings.secureScreen)
@@ -58,41 +58,39 @@ final class SettingsModelTests: XCTestCase {
 
     func testRefusedRelayURLShowsTheCoreSentence() async {
         let core = FakeSettingsCore()
-        core.relayFailure = .Invalid(message: "The relay URL must start with https://.")
+        core.relayFailure = .invalid("The relay URL must start with https://.")
         let model = SettingsModel(core: core)
         let saved = await model.saveRelayURL("http://relay")
         XCTAssertFalse(saved)
         XCTAssertEqual(model.errorMessage, "The relay URL must start with https://.")
     }
 
-    func testTurningNotificationsOffUnregistersAndTellsPush() async {
+    func testNotificationsSwitchGoesToPush() async {
         let core = FakeSettingsCore()
-        core.stored.pushEnabled = true
-        let center = NotificationCenter()
-        let model = SettingsModel(core: core, notificationCenter: center)
-        let received = Received()
-        let token = center.addObserver(forName: .pushPreferenceChanged, object: nil, queue: nil) { note in
-            received.value = note.userInfo?["enabled"] as? Bool
-        }
-        defer { center.removeObserver(token) }
+        let push = FakePushControl()
+        let model = SettingsModel(core: core, push: push)
+        await model.setPushEnabled(true)
         await model.setPushEnabled(false)
-        XCTAssertEqual(core.unregisterCalls, 1)
-        XCTAssertFalse(core.stored.pushEnabled)
-        XCTAssertEqual(received.value, false)
+        XCTAssertEqual(push.enabledCalls, [true, false])
     }
 
-    func testTurningNotificationsOnTellsPushOnly() async {
+    func testLockscreenDetailsAreMirroredForTheExtension() {
         let core = FakeSettingsCore()
-        let center = NotificationCenter()
-        let model = SettingsModel(core: core, notificationCenter: center)
-        let received = Received()
-        let token = center.addObserver(forName: .pushPreferenceChanged, object: nil, queue: nil) { note in
-            received.value = note.userInfo?["enabled"] as? Bool
-        }
-        defer { center.removeObserver(token) }
-        await model.setPushEnabled(true)
-        XCTAssertEqual(core.unregisterCalls, 0)
-        XCTAssertEqual(received.value, true)
+        let push = FakePushControl()
+        let model = SettingsModel(core: core, push: push)
+        model.setLockscreenDetails(true)
+        XCTAssertTrue(core.stored.lockscreenDetails)
+        XCTAssertEqual(push.detailsCalls, [true])
+    }
+
+    func testAppLockOffAppliesAtOnce() async {
+        let core = FakeSettingsCore()
+        core.stored.appLock = true
+        let lock = AppLock(policy: AppLockPolicy(enabled: true, afterSeconds: 0))
+        let model = SettingsModel(core: core, lock: lock)
+        await model.setAppLock(false)
+        XCTAssertFalse(core.stored.appLock)
+        XCTAssertFalse(lock.locked, "turning the lock off unlocks")
     }
 
     func testFingerprintOnlyOnRequest() {
@@ -146,9 +144,13 @@ final class SettingsModelTests: XCTestCase {
     }
 }
 
-/// Holds what a notification observer saw (the observer block may be `@Sendable`).
-private final class Received: @unchecked Sendable {
-    var value: Bool?
+/// Records the settings screen's calls into push.
+@MainActor
+private final class FakePushControl: PushControl {
+    private(set) var enabledCalls: [Bool] = []
+    private(set) var detailsCalls: [Bool] = []
+    func setEnabled(_ on: Bool) async { enabledCalls.append(on) }
+    func setLockscreenDetails(_ on: Bool) { detailsCalls.append(on) }
 }
 
 final class SettingsTextTests: XCTestCase {

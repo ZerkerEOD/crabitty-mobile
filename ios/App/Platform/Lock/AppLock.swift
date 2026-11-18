@@ -59,9 +59,10 @@ struct DeviceOwnerAuthenticator: AppLockAuthenticator {
 }
 
 /// The app lock (mobile.md 5.8, 15.2 P1): locked on open and after the background timeout
-/// when the setting is on. IOSAPP reads the policy from `MobileCore.settings()` and either
-/// applies `.appLockGate(_:)` (AppLockView.swift) to the root view, which drives this object
-/// from the scene phase, or calls `didEnterBackground()` / `willEnterForeground()` itself.
+/// when the setting is on. `AppModel` owns the one instance, applies `.appLockGate(_:)`
+/// (AppLockView.swift) to the root view, which drives it from the scene phase, reads the
+/// policy from `MobileCore.settings()` once the core started (`applyLaunchPolicy`), and the
+/// settings screen updates it (`update(policy:)`, `confirmEnable()`).
 @MainActor
 final class AppLock: ObservableObject {
     @Published private(set) var locked: Bool
@@ -93,6 +94,13 @@ final class AppLock: ObservableObject {
             locked = false
             message = nil
         }
+    }
+
+    /// The policy read once the core has started (its settings arrive after launch): locks
+    /// now when the policy locks on launch. Nothing private is on screen before the core runs.
+    func applyLaunchPolicy(_ policy: AppLockPolicy) {
+        self.policy = policy
+        if policy.locksOnLaunch { locked = true }
     }
 
     func didEnterBackground() {

@@ -139,7 +139,6 @@ final class FakeSettingsCore: SettingsCore {
     private(set) var relayCalls: [String?] = []
     private(set) var syncURLCalls: [String?] = []
     private(set) var joinCalls: [String] = []
-    private(set) var unregisterCalls = 0
     private(set) var fingerprintCalls = 0
     private(set) var forgotEverything = false
 
@@ -186,10 +185,6 @@ final class FakeSettingsCore: SettingsCore {
 
     func forgetEverything() async throws {
         forgotEverything = true
-    }
-
-    func pushUnregister() async throws {
-        unregisterCalls += 1
     }
 }
 

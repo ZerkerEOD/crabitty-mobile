@@ -7,6 +7,8 @@
     NSFaceIDUsageDescription            app lock with Face ID (5.8)
     UIBackgroundModes fetch             BGAppRefreshTask ticket renewal every 12 h (7.4)
     BGTaskSchedulerPermittedIdentifiers that task's identifier
+    KeychainAccessGroup                 the shared keychain group, expanded at build time (6.1, 6.2;
+                                        read by Platform/Keys/KeychainAccessGroup.swift)
   Push alerts reach the Notification Service Extension and need no background mode.
   The values are checked by scripts/wording-guard.sh.
 -->
@@ -38,7 +40,10 @@
 		<false/>
 	</dict>
 	<key>UILaunchScreen</key>
-	<dict/>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
 	<key>UIStatusBarStyle</key>
 	<string>UIStatusBarStyleLightContent</string>
 	<key>UISupportedInterfaceOrientations</key>
@@ -55,6 +60,8 @@
 	<array>
 		<string>fetch</string>
 	</array>
+	<key>KeychainAccessGroup</key>
+	<string>$(AppIdentifierPrefix)$(BRAND_KEYCHAIN_GROUP)</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>$(BRAND_RENEW_TASK_ID)</string>

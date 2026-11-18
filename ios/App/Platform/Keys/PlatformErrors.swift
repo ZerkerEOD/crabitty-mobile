@@ -12,15 +12,15 @@ enum PlatformErrors {
         case errSecUserCanceled:
             return .Cancelled
         case errSecInteractionNotAllowed:
-            return .Unavailable(message: "\(operation): the keychain is locked until the phone is unlocked once")
+            return .unavailable("\(operation): the keychain is locked until the phone is unlocked once")
         case missingEntitlement:
-            return .Unavailable(message: "\(operation): the app is not entitled to its keychain group")
+            return .unavailable("\(operation): the app is not entitled to its keychain group")
         case errSecNotAvailable:
-            return .Unavailable(message: "\(operation): the keychain is not available")
+            return .unavailable("\(operation): the keychain is not available")
         case errSecAuthFailed:
-            return .Denied(message: "\(operation): not allowed")
+            return .denied("\(operation): not allowed")
         default:
-            return .Failed(message: "\(operation) failed (status \(status))")
+            return .failed("\(operation) failed (status \(status))")
         }
     }
 
@@ -31,7 +31,7 @@ enum PlatformErrors {
     /// A `CFError` from the `SecKey` functions: its code is an `OSStatus`.
     static func from(_ error: Unmanaged<CFError>?, operation: String) -> PlatformError {
         guard let error = error?.takeRetainedValue() else {
-            return .Failed(message: "\(operation) failed")
+            return .failed("\(operation) failed")
         }
         return from(OSStatus(truncatingIfNeeded: CFErrorGetCode(error)), operation: operation)
     }

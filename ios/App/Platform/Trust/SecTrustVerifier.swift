@@ -11,16 +11,16 @@ import Security
 final class SecTrustVerifier: PlatformTrust, @unchecked Sendable {
     func verifyChain(host: String, chain: [Data]) throws {
         guard let name = TrustHost.normalized(host) else {
-            throw PlatformError.Failed(message: "certificate check: the host name is not usable")
+            throw PlatformError.failed("certificate check: the host name is not usable")
         }
         guard !chain.isEmpty else {
-            throw PlatformError.Failed(message: "certificate check: the server sent no certificate")
+            throw PlatformError.failed("certificate check: the server sent no certificate")
         }
         var certificates: [SecCertificate] = []
         certificates.reserveCapacity(chain.count)
         for (index, der) in chain.enumerated() {
             guard let certificate = SecCertificateCreateWithData(nil, der as CFData) else {
-                throw PlatformError.Failed(message: "certificate check: certificate \(index) is unreadable")
+                throw PlatformError.failed("certificate check: certificate \(index) is unreadable")
             }
             certificates.append(certificate)
         }
@@ -33,6 +33,6 @@ final class SecTrustVerifier: PlatformTrust, @unchecked Sendable {
         var error: CFError?
         if SecTrustEvaluateWithError(trust, &error) { return }
         let code = error.map { CFErrorGetCode($0) } ?? 0
-        throw PlatformError.Denied(message: "the certificate of \(name) is not trusted (status \(code))")
+        throw PlatformError.denied("the certificate of \(name) is not trusted (status \(code))")
     }
 }

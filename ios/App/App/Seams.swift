@@ -1,50 +1,71 @@
 import SwiftUI
 
-/// The only file of IOSAPP that names types of the other iOS packages (mobile.md 23.2). If a
-/// neighbour chose another name, the fix is here and nowhere else.
+/// The only file of IOSAPP that names the screens and platform objects of the other iOS
+/// packages (mobile.md 23.2). Integrated with the names the neighbours built:
+/// - IOSPLAT (`Platform/Keys`, `Platform/Trust`): `DeviceKeySigner()`, `KeychainStore()`,
+///   `SecTrustVerifier()`; (`Platform/Lock`) `AppLock` with `.appLockGate(_:)`, owned by
+///   `AppModel`; (`Pair`) `PairFlowView(route:core:onFinished:)`.
+/// - IOSTERM (`Terminal`): `TerminalScreen(core:host:target:)` with the interface's
+///   `AttachTarget`; `CoreLifecycleBridge` (installed by `AppModel`).
+/// - IOSAGENTS (`Agents`): `AgentsScreen(host:source:)` over `CoreAgentsSource(core:)`;
+///   deep links through `AgentsDeepLinkInbox` (posted by `PushCoordinator`).
+/// - IOSPUSH (`Platform/Push`): `PushAppDelegate` (subclassed by `AppDelegate`),
+///   `PushCoordinator` (core, settings switch, taps).
 ///
-/// Contract (each neighbour provides exactly these, in its own directory):
-/// - IOSPLAT (`Platform/Keys`, `Platform/Trust`): `EnclaveSigner()`: `PlatformSigner`,
-///   `KeychainKeyStore()`: `PlatformKeyStore`, `SystemTrust()`: `PlatformTrust`, each with a
-///   non-throwing `init()` that is safe off the main thread.
-/// - IOSPLAT (`Platform/Lock`): `AppLockGate<Content: View>` with
-///   `init(@ViewBuilder content: () -> Content)` (the closure is called inside `init`), a view
-///   that wraps the whole app and covers it while the app lock (5.8) is engaged. It reads
-///   `AppModel` from the environment (`core?.settings().appLock`, `appLockAfterS`).
-/// - IOSPLAT (`Pair`): `PairScanScreen()`, `PairPasteScreen()`, `PairShortCodeScreen()`. On
-///   success they call `router.pairingFinished(host:)` (`AppRouter` from the environment).
-/// - IOSTERM (`Terminal`): `TerminalScreen(host: String, target: AttachTarget)`; `target` is
-///   `.existing(id:)` for `Route.terminal` and `.new(name:)` for `Route.newSession`.
-/// - IOSAGENTS (`Agents`): `AgentsScreen(host: String)`.
-/// - IOSPUSH (`Platform/Push`): `PushModule()`, a class conforming to `AppModule`.
-///
-/// Every screen gets `AppModel` (with `core: MobileCore?`, `nil` until the core started or
-/// when it failed to start) and `AppRouter` as environment objects.
+/// Screens that need the core show the core's status while it starts or when it failed.
 @MainActor
 enum Seams {
-    /// The platform objects `MobileCore` is built with.
+    /// The platform objects `MobileCore` is built with. Each `init` is non-throwing and safe
+    /// off the main thread (the core is built on a background task).
     nonisolated static func makePlatform() -> (signer: PlatformSigner, store: PlatformKeyStore, trust: PlatformTrust) {
-        (EnclaveSigner(), KeychainKeyStore(), SystemTrust())
+        (DeviceKeySigner(), KeychainStore(), SecTrustVerifier())
     }
 
-    /// The app-level participants of the other packages, called at launch, at core start, on
-    /// phase changes and with the APNs callbacks (`AppModule`).
-    static func modules() -> [AppModule] {
-        [PushModule()]
+    @ViewBuilder
+    static func pair(route: Route, core: MobileCore?, status: AppModel.CoreStatus, router: AppRouter) -> some View {
+        if let core {
+            PairFlowView(route: route, core: core) { host in
+                if let host {
+                    router.pairingFinished(host: host.id)
+                } else {
+                    // A sync join, or "Done" without a pairing.
+                    router.back()
+                }
+            }
+        } else {
+            CoreUnavailableView(status: status)
+        }
     }
 
-    /// Wraps the whole app in the app lock.
-    static func lockGate<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        AppLockGate(content: content)
+    @ViewBuilder
+    static func terminal(host: String, target: AttachTarget, core: MobileCore?, status: AppModel.CoreStatus) -> some View {
+        if let core {
+            TerminalScreen(core: core, host: host, target: target)
+        } else {
+            CoreUnavailableView(status: status)
+        }
     }
 
-    static func pairScan() -> some View { PairScanScreen() }
-    static func pairPaste() -> some View { PairPasteScreen() }
-    static func pairShortCode() -> some View { PairShortCodeScreen() }
-
-    static func terminal(host: String, target: AttachTarget) -> some View {
-        TerminalScreen(host: host, target: target)
+    @ViewBuilder
+    static func agents(host: String, core: MobileCore?, status: AppModel.CoreStatus) -> some View {
+        if let core {
+            AgentsScreen(host: host, source: CoreAgentsSource(core: core))
+        } else {
+            CoreUnavailableView(status: status)
+        }
     }
+}
 
-    static func agents(host: String) -> some View { AgentsScreen(host: host) }
+/// A pushed screen whose core is not there (still starting, or failed to start).
+struct CoreUnavailableView: View {
+    let status: AppModel.CoreStatus
+
+    var body: some View {
+        Form {
+            Section {
+                CoreStatusBanner(status: status).appRow()
+            }
+        }
+        .appScreen()
+    }
 }

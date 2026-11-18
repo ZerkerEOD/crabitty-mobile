@@ -72,23 +72,3 @@ extension View {
         modifier(AppLockGate(lock: lock))
     }
 }
-
-/// The palette (mobile.md 5.1) for the platform screens of this package, from the brand
-/// constants. Kept here so the package does not depend on another package's colour helpers.
-enum PlatformPalette {
-    static let crimson = color(Brand.Palette.crimson)
-    static let crimsonBright = color(Brand.Palette.crimsonBright)
-    static let crimsonDeep = color(Brand.Palette.crimsonDeep)
-    static let ink = color(Brand.Palette.ink)
-    static let ink2 = color(Brand.Palette.ink2)
-    static let ink3 = color(Brand.Palette.ink3)
-    static let ink4 = color(Brand.Palette.ink4)
-    static let chalk = color(Brand.Palette.chalk)
-    static let chalkDim = color(Brand.Palette.chalkDim)
-
-    private static func color(_ rgb: UInt32) -> Color {
-        Color(red: Double((rgb >> 16) & 0xFF) / 255,
-              green: Double((rgb >> 8) & 0xFF) / 255,
-              blue: Double(rgb & 0xFF) / 255)
-    }
-}

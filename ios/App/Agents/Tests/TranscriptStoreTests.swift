@@ -1,4 +1,3 @@
-#if canImport(XCTest)
 // Tests of the transcript ordering, merging and row identity (pure logic). Written, not run.
 import XCTest
 @testable import App
@@ -72,4 +71,3 @@ final class TranscriptStoreTests: XCTestCase {
         XCTAssertEqual(TranscriptRowView.firstLine(of: "\nfirst\nsecond"), "first")
     }
 }
-#endif

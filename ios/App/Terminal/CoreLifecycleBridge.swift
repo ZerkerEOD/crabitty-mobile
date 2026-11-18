@@ -1,8 +1,17 @@
 import Network
 import UIKit
 
-/// The app-wide lifecycle calls of mobile.md 12.2 and the roaming signal of 7.5, made once
-/// per process for the one `MobileCore`:
+extension Notification.Name {
+    /// Posted on the main thread when the background grace (5.9, 12.2) ends, by its timer or
+    /// because iOS is about to end the background task: screens that hold an attachment detach
+    /// now, before the task ends (the terminal view model). The core detaches on its own too
+    /// (`on_background` started its grace timer); this is the shell's side of it.
+    static let coreGraceEnded = Notification.Name("core.graceEnded")
+}
+
+/// The ONE owner of the app-wide lifecycle calls of mobile.md 12.2 and of the roaming signal
+/// of 7.5, for the one `MobileCore` of the process (iOS integration: nothing else makes these
+/// calls):
 ///
 /// | UIKit                                      | core call               |
 /// |--------------------------------------------|-------------------------|
@@ -12,19 +21,28 @@ import UIKit
 /// | `UIApplication.willTerminateNotification`  | `shutdown()`            |
 /// | `NWPathMonitor` path change                | `onNetworkChanged(kind)`|
 ///
-/// Seam: `install(core:)` is idempotent. The terminal screen calls it when it opens; the app
-/// (IOSAPP) may call it at start-up as well, and should not make these calls itself, so
-/// each happens once. The terminal screen's own lifecycle (surface visibility, the grace's
-/// background task, the privacy cover, re-attach) is in `TerminalViewModel`.
+/// It also owns the one background task of the grace: begun with `onBackground`, ended when
+/// the app returns, after `graceSeconds`, or when iOS expires it; at the end of the grace it
+/// posts `.coreGraceEnded` (synchronously, so the detaches go out before the task ends).
+///
+/// Seam: `AppModel` calls `install(core:)` once the core has started. `install` is
+/// idempotent; the terminal screen calls it too (harmless). When installed while the app is in
+/// the foreground, `onForeground()` is called once so the core starts its foreground work.
 @MainActor
 final class CoreLifecycleBridge {
     static let shared = CoreLifecycleBridge()
 
+    /// iOS keeps a backgrounded app running for a short task window; the grace (5.9) is at
+    /// most this long on iOS.
+    static let graceSeconds: TimeInterval = 25
+
     private weak var core: MobileCore?
     private var observers: [NSObjectProtocol] = []
     private var monitor: NWPathMonitor?
-    private let monitorQueue = DispatchQueue(label: "terminal.network-path")
+    private let monitorQueue = DispatchQueue(label: "core.network-path")
     private var filter = NetworkChangeFilter()
+    private var graceTask: UIBackgroundTaskIdentifier = .invalid
+    private var graceTimer: Timer?
 
     private init() {}
 
@@ -33,18 +51,27 @@ final class CoreLifecycleBridge {
         uninstall()
         self.core = core
         let nc = NotificationCenter.default
-        func on(_ name: Notification.Name, _ body: @escaping @MainActor (MobileCore) -> Void) {
+        func on(_ name: Notification.Name, _ body: @escaping @MainActor (CoreLifecycleBridge, MobileCore) -> Void) {
             observers.append(nc.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated {
-                    guard let core = self?.core else { return }
-                    body(core)
+                    guard let self, let core = self.core else { return }
+                    body(self, core)
                 }
             })
         }
-        on(UIScene.willEnterForegroundNotification) { $0.onForeground() }
-        on(UIScene.didEnterBackgroundNotification) { $0.onBackground() }
-        on(UIApplication.didReceiveMemoryWarningNotification) { $0.onMemoryWarning() }
-        on(UIApplication.willTerminateNotification) { $0.shutdown() }
+        on(UIScene.willEnterForegroundNotification) { bridge, core in
+            bridge.endGrace(notify: false)
+            core.onForeground()
+        }
+        on(UIScene.didEnterBackgroundNotification) { bridge, core in
+            core.onBackground()
+            bridge.beginGrace()
+        }
+        on(UIApplication.didReceiveMemoryWarningNotification) { _, core in core.onMemoryWarning() }
+        on(UIApplication.willTerminateNotification) { bridge, core in
+            bridge.monitor?.cancel()
+            core.shutdown()
+        }
 
         let monitor = NWPathMonitor()
         monitor.pathUpdateHandler = { [weak self] path in
@@ -59,6 +86,10 @@ final class CoreLifecycleBridge {
         }
         monitor.start(queue: monitorQueue)
         self.monitor = monitor
+
+        if UIApplication.shared.applicationState != .background {
+            core.onForeground()
+        }
     }
 
     func uninstall() {
@@ -67,6 +98,7 @@ final class CoreLifecycleBridge {
         monitor?.cancel()
         monitor = nil
         filter = NetworkChangeFilter()
+        endGrace(notify: false)
         core = nil
     }
 
@@ -74,6 +106,35 @@ final class CoreLifecycleBridge {
         // 7.5: a change of network reconnects at once instead of waiting for the keepalive.
         guard filter.accept(kind), let core else { return }
         core.onNetworkChanged(kind: kind)
+    }
+
+    // MARK: The grace's background task (5.9, 12.2)
+
+    private func beginGrace() {
+        guard graceTask == .invalid else { return }
+        graceTask = UIApplication.shared.beginBackgroundTask(withName: "core.grace") { [weak self] in
+            // The expiration handler runs on the main thread: the grace ends early (12.2).
+            MainActor.assumeIsolated { self?.endGrace(notify: true) }
+        }
+        let timer = Timer(timeInterval: Self.graceSeconds, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.endGrace(notify: true) }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        graceTimer = timer
+    }
+
+    /// Ends the grace: with `notify`, the screens detach first (`.coreGraceEnded`), then the
+    /// task ends. Without, the app came back within the grace and nothing is detached.
+    private func endGrace(notify: Bool) {
+        graceTimer?.invalidate()
+        graceTimer = nil
+        guard graceTask != .invalid else { return }
+        if notify {
+            NotificationCenter.default.post(name: .coreGraceEnded, object: nil)
+        }
+        let task = graceTask
+        graceTask = .invalid
+        UIApplication.shared.endBackgroundTask(task)
     }
 }
 

@@ -1,4 +1,3 @@
-#if canImport(XCTest)
 // Test doubles for the agents view model (AppTests target only; see the integration note at the
 // top of AgentsViewModelTests.swift). Written, not run: no Mac (O2).
 import Foundation
@@ -20,6 +19,7 @@ final class FakeAgentsChannel: AgentsChannelProtocol, @unchecked Sendable {
     private(set) var closeCount = 0
 
     func canDecide() -> Bool { decideAllowed }
+    // INTERFACE-RENAME: the protocol's `close` (see App/App/BindingRenames.swift).
     func close() { closeCount += 1 }
     func decide(id: String, allow: Bool) throws {
         if let decideError { throw decideError }
@@ -96,4 +96,3 @@ func drainMainQueue() async {
         DispatchQueue.main.async { done.resume() }
     }
 }
-#endif
