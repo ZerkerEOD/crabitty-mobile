@@ -26,7 +26,7 @@ set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
 words='supporter|tier|price|pricing|purchase|subscribe|subscription|upgrade to|patreon|license key|donate|donation|sponsor|premium'
-allowed='^(Subscribe|Unsubscribe|EventsSubscribe|subscribe)$'
+allowed='^(Subscribe|Unsubscribe|EventsSubscribe|subscribe|session\.subscribe|events2?\.subscribe|terminal2\.subscribe|%subscription-changed|no .:. in %subscription-changed)$'
 keyrule='(?<![a-z])(?:access|licen[cs]e|activation)[\s_-]*key(?![a-z])|(?<![a-z])key[\s_-]*(?:access|licen[cs]e|activation)(?![a-z])'
 
 # Both guards must agree: compare with the Rust repository's list when it is present.
