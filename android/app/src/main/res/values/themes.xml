@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The window theme under Compose (ANDAPP): true black behind every screen, so nothing flashes
+  white before the first frame (mobile.md 5.1: "true black background"). Used once the
+  manifest names it (integration diff: android:theme="@style/Theme.App").
+-->
+<resources>
+    <style name="Theme.App" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/palette_ink</item>
+        <item name="android:colorBackground">@color/palette_ink</item>
+        <item name="android:navigationBarColor">@color/palette_ink</item>
+        <item name="android:statusBarColor">@color/palette_ink</item>
+    </style>
+</resources>

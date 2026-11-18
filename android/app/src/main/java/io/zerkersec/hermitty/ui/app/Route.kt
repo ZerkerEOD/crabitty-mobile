@@ -1,13 +1,18 @@
 package io.zerkersec.hermitty.ui.app
 
+import java.net.URLEncoder
+
 /**
- * Navigation routes (stubs, MSKEL). ANDAPP wires them into a NavHost once O6 is met; the
- * owning package of each destination is named. Path arguments: `host` is the daemon key id
- * (32 lowercase hex), `session` the session id in hex (mobile.md 11.1).
+ * Navigation routes of the app (ANDAPP owns app-level navigation). The owning package of
+ * each destination is named. Path arguments: `host` is the daemon key id (32 lowercase hex),
+ * `session` the session id in hex (mobile.md 11.1). Arguments are URL-encoded when built.
  */
 sealed class Route(val pattern: String) {
-    /** 5.1, ANDAPP. */
+    /** 5.1, ANDAPP: the first-open splash; ends on the host list. */
     data object Splash : Route("splash")
+
+    /** 5.1, ANDAPP: the splash again from About ("Show welcome screen"); ends with Back. */
+    data object SplashReplay : Route("splash/replay")
 
     /** 5.2, ANDAPP. */
     data object Hosts : Route("hosts")
@@ -22,28 +27,55 @@ sealed class Route(val pattern: String) {
     data object PairShortCode : Route("pair/short-code")
 
     /** 5.4, ANDAPP. */
-    data object Sessions : Route("hosts/{host}/sessions") {
-        fun of(host: String) = "hosts/$host/sessions"
+    data object Sessions : Route("hosts/{$ARG_HOST}/sessions") {
+        fun of(host: String) = "hosts/${enc(host)}/sessions"
     }
 
-    /** 5.5, ANDTERM. */
-    data object Terminal : Route("hosts/{host}/sessions/{session}") {
-        fun of(host: String, session: String) = "hosts/$host/sessions/$session"
+    /** 5.5, ANDTERM: attach to an existing session. */
+    data object Terminal : Route("hosts/{$ARG_HOST}/sessions/{$ARG_SESSION}") {
+        fun of(host: String, session: String) = "hosts/${enc(host)}/sessions/${enc(session)}"
+    }
+
+    /** 5.5, ANDTERM: create a session ("New session" in 5.4), with an optional name. */
+    data object TerminalNew : Route("hosts/{$ARG_HOST}/new-session?$ARG_NAME={$ARG_NAME}") {
+        fun of(host: String, name: String?) =
+            if (name.isNullOrBlank()) "hosts/${enc(host)}/new-session"
+            else "hosts/${enc(host)}/new-session?$ARG_NAME=${enc(name)}"
     }
 
     /** 5.6, ANDAGENTS. */
-    data object Agents : Route("hosts/{host}/agents") {
-        fun of(host: String) = "hosts/$host/agents"
+    data object Agents : Route("hosts/{$ARG_HOST}/agents") {
+        fun of(host: String) = "hosts/${enc(host)}/agents"
     }
 
     /** 5.8, ANDAPP. */
     data object Settings : Route("settings")
 
+    /** 5.8, ANDAPP: the key row editor ("Appearance"). */
+    data object SettingsKeyRow : Route("settings/key-row")
+
     /** 5.8, ANDAPP. */
     data object About : Route("about")
 
     companion object {
+        const val ARG_HOST = "host"
+        const val ARG_SESSION = "session"
+        const val ARG_NAME = "name"
+
         val all: List<Route>
-            get() = listOf(Splash, Hosts, PairScan, PairPaste, PairShortCode, Sessions, Terminal, Agents, Settings, About)
+            get() = listOf(
+                Splash, SplashReplay, Hosts, PairScan, PairPaste, PairShortCode, Sessions,
+                Terminal, TerminalNew, Agents, Settings, SettingsKeyRow, About,
+            )
+
+        /** Routes whose screens show terminal or agent content (FLAG_SECURE, 15.2 P3). */
+        val sensitive: Set<String>
+            get() = setOf(Terminal.pattern, TerminalNew.pattern, Agents.pattern)
+
+        /** The first screen: the splash once after install, then the host list (5.1). */
+        fun start(splashSeen: Boolean): Route = if (splashSeen) Hosts else Splash
+
+        /** Percent-encoding without Android classes, so JVM tests can build routes. */
+        internal fun enc(value: String): String = URLEncoder.encode(value, "UTF-8").replace("+", "%20")
     }
 }

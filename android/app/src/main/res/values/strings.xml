@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  App chrome strings (ANDAPP). The product name is never spelled here: it is `app_name` in the
+  brand-generated values/brand.xml, or Brand.PRODUCT_NAME in code (mobile.md 19.3). No key,
+  price, purchase, tier or supporter wording (mobile.md 16).
+-->
+<resources>
+    <!-- common -->
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_try_again">Try again</string>
+    <string name="loading">Loading</string>
+    <string name="missing_title">Not available</string>
+    <string name="missing_body">This screen is not available in this build of the app.</string>
+
+    <!-- splash (5.1) -->
+    <string name="splash_welcome">Welcome to</string>
+    <string name="splash_tap_to_continue">tap to continue</string>
+    <string name="splash_continue_action">Continue</string>
+
+    <!-- pairing entries (5.2, 5.3) -->
+    <string name="pair_scan">Scan a pairing QR code</string>
+    <string name="pair_paste">Paste a pairing link</string>
+    <string name="pair_short_code">Type a short code</string>
+
+    <!-- host list (5.2) -->
+    <string name="hosts_pair_action">Pair with a host</string>
+    <string name="hosts_empty_title">Pair with a host</string>
+    <string name="hosts_empty_body">Scan the QR code a host shows, or type its address and short code.</string>
+    <string name="hosts_open_action">Show sessions</string>
+    <string name="hosts_actions_for">Actions for %1$s</string>
+    <string name="hosts_rename">Rename</string>
+    <string name="hosts_rename_hint">A name for %1$s on this phone only. Leave it empty to use the host\'s own name.</string>
+    <string name="hosts_label_field">Name on this phone</string>
+    <string name="hosts_route_pref">Route</string>
+    <string name="hosts_notifications_on">Turn notifications on</string>
+    <string name="hosts_notifications_off">Turn notifications off</string>
+    <string name="hosts_forget">Forget</string>
+    <string name="hosts_forget_title">Forget %1$s?</string>
+    <string name="hosts_forget_body">This phone removes the pairing and everything it keeps for this host. To connect again, pair again.</string>
+    <string name="hosts_forget_tell">Also tell the host</string>
+    <string name="hosts_forgetting">Forgetting</string>
+
+    <!-- session list (5.4) -->
+    <string name="sessions_agents">Agents</string>
+    <string name="sessions_new">New session</string>
+    <string name="sessions_new_name">Name (optional)</string>
+    <string name="sessions_new_create">Create</string>
+    <string name="sessions_attach_action">Attach</string>
+    <string name="sessions_role">Your access: %1$s</string>
+    <string name="sessions_dormant">Dormant</string>
+    <string name="sessions_tmux">tmux</string>
+    <string name="sessions_empty">No sessions yet. Create one with New session.</string>
+    <string name="sessions_empty_view_only">No sessions on this host.</string>
+    <string name="sessions_key_changed_title">This host\'s key changed</string>
+    <string name="sessions_key_changed_body">The host answered with a different key than the one paired, so this phone will not connect to it. If you changed the host on purpose, forget it here and pair again. If not, someone may be in the way: check the host first.</string>
+    <string name="sessions_key_changed_forget">Forget this host</string>
+
+    <!-- settings (5.8) -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_unavailable">Settings could not be read.</string>
+    <string name="settings_relay_section">Relay</string>
+    <string name="settings_relay_url">Relay URL</string>
+    <string name="settings_relay_hint">Access is part of the URL if your relay needs it</string>
+    <string name="settings_relay_remove">Remove</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme">Terminal theme</string>
+    <string name="settings_font_size">Font size</string>
+    <string name="settings_cursor_block">Block cursor</string>
+    <string name="settings_cursor_block_summary">Off shows a bar cursor</string>
+    <string name="settings_key_row">Key row</string>
+    <string name="settings_privacy">Privacy</string>
+    <string name="settings_secure_screen">Hide content in the app switcher and screenshots</string>
+    <string name="settings_app_lock">App lock</string>
+    <string name="settings_app_lock_summary">Unlock with biometrics or the device passcode</string>
+    <string name="settings_app_lock_after">Lock after leaving the app</string>
+    <string name="settings_lockscreen_details">Show notification details on the lock screen</string>
+    <string name="settings_clipboard_clear">Clear copied text after 2 minutes</string>
+    <string name="settings_osc52">Clipboard writes from programs</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_push_enabled">Notifications</string>
+    <string name="settings_sync">Theme sync</string>
+    <string name="settings_sync_code">Join code</string>
+    <string name="settings_sync_join">Join</string>
+    <string name="settings_sync_now">Sync now</string>
+    <string name="settings_sync_leave">Leave</string>
+    <string name="settings_sync_url">Sync URL (optional)</string>
+    <string name="settings_sync_url_hint">Only if your sync server needs it</string>
+    <string name="settings_sync_url_current">Sync URL: %1$s</string>
+    <string name="settings_device">This device</string>
+    <string name="settings_device_name">Device name</string>
+    <string name="settings_device_key">Device key</string>
+    <string name="settings_device_fingerprint_show">Show fingerprint</string>
+    <string name="settings_forget_all">Forget all hosts and keys</string>
+    <string name="settings_forget_all_body">Every pairing, the device key and all saved app data are removed from this phone. Hosts can be paired again afterwards.</string>
+    <string name="settings_forget_all_confirm">Forget everything</string>
+
+    <!-- key row editor (5.8) -->
+    <string name="key_row_reset">Reset</string>
+    <string name="key_row_add">Add a key</string>
+    <string name="key_row_text">Text key</string>
+    <string name="key_row_add_text">Add</string>
+    <string name="key_row_move_up">Move %1$s left</string>
+    <string name="key_row_move_down">Move %1$s right</string>
+    <string name="key_row_remove">Remove %1$s</string>
+
+    <!-- about (5.8) -->
+    <string name="about_title">About</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_core_version">Core %1$s</string>
+    <string name="about_unavailable">unavailable</string>
+    <string name="about_licence">Licence: %1$s</string>
+    <string name="about_show_welcome">Show welcome screen</string>
+    <string name="about_copy_diagnostics">Copy diagnostics</string>
+    <string name="about_diagnostics_hint">Versions and counts only: no host names, addresses, keys or session names.</string>
+    <string name="about_diagnostics_label">Diagnostics</string>
+    <string name="about_notices">Third-party notices</string>
+</resources>
