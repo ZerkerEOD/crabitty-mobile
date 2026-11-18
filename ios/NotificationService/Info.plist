@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Notification Service Extension (mobile.md 8.3): opens sealed pushes with MobilePush. -->
+<!--
+  Notification Service Extension (mobile.md 8.3): opens sealed pushes with MobilePush.
+    PushAppGroup       the App Group holding the core's state directory (6.3)
+    PushKeychainGroup  the shared keychain access group holding K_notify (6.2); the code
+                       falls back to an unscoped query when the prefix is not expanded
+-->
+
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
@@ -21,6 +27,10 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>PushAppGroup</key>
+	<string>$(BRAND_APP_GROUP)</string>
+	<key>PushKeychainGroup</key>
+	<string>$(AppIdentifierPrefix)$(BRAND_KEYCHAIN_GROUP)</string>
 	<key>NSExtension</key>
 	<dict>
 		<key>NSExtensionPointIdentifier</key>
