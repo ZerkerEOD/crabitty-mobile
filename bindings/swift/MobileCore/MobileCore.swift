@@ -5492,6 +5492,15 @@ public struct FingerprintCheck: Equatable, Hashable {
      * The endpoint dialled.
      */
     public var endpoint: String
+    /**
+     * The host's own name, when the check learned one before the user
+     * confirms (unauthenticated display text: sanitised, at most 64
+     * bytes). The short-code check sends nothing on its unpinned
+     * connection and the TLS handshake (raw public keys) carries no
+     * name, so it is `None` today; a pairing link or QR code shows the
+     * invitation's name through `PairPreview::daemon_name` instead.
+     */
+    public var daemonName: String?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -5504,10 +5513,19 @@ public struct FingerprintCheck: Equatable, Hashable {
          */fingerprint: String, 
         /**
          * The endpoint dialled.
-         */endpoint: String) {
+         */endpoint: String, 
+        /**
+         * The host's own name, when the check learned one before the user
+         * confirms (unauthenticated display text: sanitised, at most 64
+         * bytes). The short-code check sends nothing on its unpinned
+         * connection and the TLS handshake (raw public keys) carries no
+         * name, so it is `None` today; a pairing link or QR code shows the
+         * invitation's name through `PairPreview::daemon_name` instead.
+         */daemonName: String? = nil) {
         self.keyId = keyId
         self.fingerprint = fingerprint
         self.endpoint = endpoint
+        self.daemonName = daemonName
     }
 
     
@@ -5528,7 +5546,8 @@ public struct FfiConverterTypeFingerprintCheck: FfiConverterRustBuffer {
             try FingerprintCheck(
                 keyId: FfiConverterString.read(from: &buf), 
                 fingerprint: FfiConverterString.read(from: &buf), 
-                endpoint: FfiConverterString.read(from: &buf)
+                endpoint: FfiConverterString.read(from: &buf), 
+                daemonName: FfiConverterOptionString.read(from: &buf)
         )
     }
 
@@ -5536,6 +5555,7 @@ public struct FfiConverterTypeFingerprintCheck: FfiConverterRustBuffer {
         FfiConverterString.write(value.keyId, into: &buf)
         FfiConverterString.write(value.fingerprint, into: &buf)
         FfiConverterString.write(value.endpoint, into: &buf)
+        FfiConverterOptionString.write(value.daemonName, into: &buf)
     }
 }
 
@@ -5611,6 +5631,13 @@ public struct HostSummary: Equatable, Hashable {
      * The last successful connection (ms).
      */
     public var lastConnectedMs: UInt64?
+    /**
+     * The host refused this device as not paired (revoked or expired
+     * there; `HostAlert::Revoked` was raised): the shell shows "no longer
+     * paired" and offers pairing again or removing the host. Kept across
+     * restarts; cleared by pairing again.
+     */
+    public var revoked: Bool
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -5653,7 +5680,13 @@ public struct HostSummary: Equatable, Hashable {
          */push: PushState, 
         /**
          * The last successful connection (ms).
-         */lastConnectedMs: UInt64?) {
+         */lastConnectedMs: UInt64?, 
+        /**
+         * The host refused this device as not paired (revoked or expired
+         * there; `HostAlert::Revoked` was raised): the shell shows "no longer
+         * paired" and offers pairing again or removing the host. Kept across
+         * restarts; cleared by pairing again.
+         */revoked: Bool = false) {
         self.id = id
         self.name = name
         self.label = label
@@ -5667,6 +5700,7 @@ public struct HostSummary: Equatable, Hashable {
         self.rotating = rotating
         self.push = push
         self.lastConnectedMs = lastConnectedMs
+        self.revoked = revoked
     }
 
     
@@ -5697,7 +5731,8 @@ public struct FfiConverterTypeHostSummary: FfiConverterRustBuffer {
                 keyChanged: FfiConverterBool.read(from: &buf), 
                 rotating: FfiConverterBool.read(from: &buf), 
                 push: FfiConverterTypePushState.read(from: &buf), 
-                lastConnectedMs: FfiConverterOptionUInt64.read(from: &buf)
+                lastConnectedMs: FfiConverterOptionUInt64.read(from: &buf), 
+                revoked: FfiConverterBool.read(from: &buf)
         )
     }
 
@@ -5715,6 +5750,7 @@ public struct FfiConverterTypeHostSummary: FfiConverterRustBuffer {
         FfiConverterBool.write(value.rotating, into: &buf)
         FfiConverterTypePushState.write(value.push, into: &buf)
         FfiConverterOptionUInt64.write(value.lastConnectedMs, into: &buf)
+        FfiConverterBool.write(value.revoked, into: &buf)
     }
 }
 

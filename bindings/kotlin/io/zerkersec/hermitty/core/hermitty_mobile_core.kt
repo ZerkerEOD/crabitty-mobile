@@ -8636,6 +8636,16 @@ data class FingerprintCheck (
      * The endpoint dialled.
      */
     var `endpoint`: kotlin.String
+    , 
+    /**
+     * The host's own name, when the check learned one before the user
+     * confirms (unauthenticated display text: sanitised, at most 64
+     * bytes). The short-code check sends nothing on its unpinned
+     * connection and the TLS handshake (raw public keys) carries no
+     * name, so it is `None` today; a pairing link or QR code shows the
+     * invitation's name through `PairPreview::daemon_name` instead.
+     */
+    var `daemonName`: kotlin.String? = null 
     
 ){
     
@@ -8655,19 +8665,22 @@ public object FfiConverterTypeFingerprintCheck: FfiConverterRustBuffer<Fingerpri
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
         )
     }
 
     override fun allocationSize(value: FingerprintCheck) = (
             FfiConverterString.allocationSize(value.`keyId`) +
             FfiConverterString.allocationSize(value.`fingerprint`) +
-            FfiConverterString.allocationSize(value.`endpoint`)
+            FfiConverterString.allocationSize(value.`endpoint`) +
+            FfiConverterOptionalString.allocationSize(value.`daemonName`)
     )
 
     override fun write(value: FingerprintCheck, buf: ByteBuffer) {
             FfiConverterString.write(value.`keyId`, buf)
             FfiConverterString.write(value.`fingerprint`, buf)
             FfiConverterString.write(value.`endpoint`, buf)
+            FfiConverterOptionalString.write(value.`daemonName`, buf)
     }
 }
 
@@ -8741,6 +8754,14 @@ data class HostSummary (
      * The last successful connection (ms).
      */
     var `lastConnectedMs`: kotlin.ULong?
+    , 
+    /**
+     * The host refused this device as not paired (revoked or expired
+     * there; `HostAlert::Revoked` was raised): the shell shows "no longer
+     * paired" and offers pairing again or removing the host. Kept across
+     * restarts; cleared by pairing again.
+     */
+    var `revoked`: kotlin.Boolean = false 
     
 ){
     
@@ -8770,6 +8791,7 @@ public object FfiConverterTypeHostSummary: FfiConverterRustBuffer<HostSummary> {
             FfiConverterBoolean.read(buf),
             FfiConverterTypePushState.read(buf),
             FfiConverterOptionalULong.read(buf),
+            FfiConverterBoolean.read(buf),
         )
     }
 
@@ -8786,7 +8808,8 @@ public object FfiConverterTypeHostSummary: FfiConverterRustBuffer<HostSummary> {
             FfiConverterBoolean.allocationSize(value.`keyChanged`) +
             FfiConverterBoolean.allocationSize(value.`rotating`) +
             FfiConverterTypePushState.allocationSize(value.`push`) +
-            FfiConverterOptionalULong.allocationSize(value.`lastConnectedMs`)
+            FfiConverterOptionalULong.allocationSize(value.`lastConnectedMs`) +
+            FfiConverterBoolean.allocationSize(value.`revoked`)
     )
 
     override fun write(value: HostSummary, buf: ByteBuffer) {
@@ -8803,6 +8826,7 @@ public object FfiConverterTypeHostSummary: FfiConverterRustBuffer<HostSummary> {
             FfiConverterBoolean.write(value.`rotating`, buf)
             FfiConverterTypePushState.write(value.`push`, buf)
             FfiConverterOptionalULong.write(value.`lastConnectedMs`, buf)
+            FfiConverterBoolean.write(value.`revoked`, buf)
     }
 }
 
