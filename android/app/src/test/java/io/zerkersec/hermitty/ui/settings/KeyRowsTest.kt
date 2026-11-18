@@ -53,5 +53,16 @@ class KeyRowsTest {
         assertEquals("Escape", KeyRows.spoken(KeyRowItem.Esc))
         assertEquals("Tilde", KeyRows.spoken(KeyRowItem.Text("~")))
         assertEquals("Type ab", KeyRows.spoken(KeyRowItem.Text("ab")))
+        // The editor and the terminal's key row say the same names.
+        assertEquals("Up arrow", KeyRows.spoken(KeyRowItem.Up))
+        assertEquals("Dash", KeyRows.spoken(KeyRowItem.Text("-")))
+    }
+
+    @Test
+    fun firstAndLastKeysOfferOnlyTheMovesTheyCanMake() {
+        assertEquals(KeyRows.Moves(left = false, right = true), KeyRows.moves(first = true, last = false))
+        assertEquals(KeyRows.Moves(left = true, right = false), KeyRows.moves(first = false, last = true))
+        assertEquals(KeyRows.Moves(left = false, right = false), KeyRows.moves(first = true, last = true))
+        assertEquals(KeyRows.Moves(left = true, right = true), KeyRows.moves(first = false, last = false))
     }
 }

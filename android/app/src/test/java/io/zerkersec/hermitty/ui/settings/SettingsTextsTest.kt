@@ -1,16 +1,29 @@
 package io.zerkersec.hermitty.ui.settings
 
 import io.zerkersec.hermitty.core.SyncInfo
+import io.zerkersec.hermitty.core.HardwareLevel
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class SettingsTextsTest {
     @Test
     fun lockAfter() {
         assertEquals(
-            listOf("Immediately", "After 1 minute", "After 5 minutes", "After 15 minutes"),
+            listOf("Immediately", "1 minute", "5 minutes", "15 minutes"),
             SettingsViewModel.LOCK_AFTER_SECONDS.map(SettingsTexts::lockAfter),
         )
+    }
+
+    @Test
+    fun keyStorageClaimsNothingBeforeTheKeyExists() {
+        // No key yet: the platform's answer is only a prediction, so it is not shown.
+        assertEquals("No key yet", SettingsTexts.hardware(HardwareLevel.TEE, exists = false))
+        assertEquals("No key yet", SettingsTexts.hardware(null, exists = false))
+        assertNull(SettingsTexts.hardware(HardwareLevel.TEE, exists = null))
+        assertNull(SettingsTexts.hardware(null, exists = true))
+        assertEquals("Stored in StrongBox", SettingsTexts.hardware(HardwareLevel.STRONG_BOX, exists = true))
+        assertEquals("Stored in software, not in secure hardware", SettingsTexts.hardware(HardwareLevel.SOFTWARE, exists = true))
     }
 
     @Test

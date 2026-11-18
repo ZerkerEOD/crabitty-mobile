@@ -11,10 +11,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import io.zerkersec.hermitty.R
 
 /**
  * The camera preview with QR reading (mobile.md 5.3) as a Compose element: a `SurfaceView`
@@ -48,10 +50,11 @@ fun QrCameraView(
         onDispose { camera.stop() }
     }
 
+    val description = stringResource(R.string.pair_camera_view)
     AndroidView(
         factory = { surfaceView },
         modifier = modifier
             .aspectRatio(aspect)
-            .semantics { contentDescription = "Camera view. Point it at the pairing code the host shows." },
+            .semantics { contentDescription = description },
     )
 }

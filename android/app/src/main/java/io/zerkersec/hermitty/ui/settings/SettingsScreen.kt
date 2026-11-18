@@ -48,7 +48,9 @@ import io.zerkersec.hermitty.core.Osc52Policy
 import io.zerkersec.hermitty.core.Settings
 import io.zerkersec.hermitty.ui.app.BackButton
 import io.zerkersec.hermitty.ui.app.Loading
+import io.zerkersec.hermitty.ui.app.PrivateInput
 import io.zerkersec.hermitty.ui.app.Problem
+import io.zerkersec.hermitty.ui.app.SecureWhileShown
 import io.zerkersec.hermitty.ui.app.Route
 import androidx.compose.ui.platform.LocalContext
 import io.zerkersec.hermitty.platform.lock.AppLock
@@ -57,8 +59,10 @@ import io.zerkersec.hermitty.platform.lock.LockAvailability
 private enum class SettingsDialog { THEME, LOCK_AFTER, OSC52, FORGET_ALL }
 
 /**
- * Settings (5.8). The relay field's labels are exactly "Relay URL" and "Access is part of the
- * URL if your relay needs it" (section 16: nothing else about services).
+ * Settings (5.8). The relay field says "Relay URL" and how to put an access code into it, and
+ * nothing else about services (section 16). The relay URL, the sync join link and the sync
+ * server URL may carry secrets: they are [PrivateInput] fields, and the window is secure while
+ * one of them holds text.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -270,7 +274,8 @@ private fun SettingsList(
 private fun RelaySection(redacted: String?, busy: Boolean, onSave: (String) -> Unit, onRemove: () -> Unit) {
     // The typed URL is never kept beyond this field: it is not saved state of the screen.
     var draft by remember { mutableStateOf("") }
-    Column(Modifier.padding(horizontal = 16.dp)) {
+    SecureWhileShown(draft.isNotEmpty())
+    PrivateInput { Column(Modifier.padding(horizontal = 16.dp)) {
         if (redacted != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(redacted, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
@@ -296,7 +301,7 @@ private fun RelaySection(redacted: String?, busy: Boolean, onSave: (String) -> U
             enabled = !busy && draft.isNotBlank(),
             modifier = Modifier.heightIn(min = 48.dp),
         ) { Text(stringResource(R.string.action_save)) }
-    }
+    } }
 }
 
 @Composable
@@ -324,7 +329,8 @@ private fun SyncSection(state: SettingsUiState, settings: Settings, viewModel: S
     val joined = state.sync?.joined == true
     var code by remember { mutableStateOf("") }
     var syncUrl by remember { mutableStateOf("") }
-    Column(Modifier.padding(horizontal = 16.dp)) {
+    SecureWhileShown(code.isNotEmpty() || syncUrl.isNotEmpty())
+    PrivateInput { Column(Modifier.padding(horizontal = 16.dp)) {
         Text(
             SettingsTexts.sync(state.sync, System.currentTimeMillis()),
             style = MaterialTheme.typography.bodyMedium,
@@ -387,7 +393,7 @@ private fun SyncSection(state: SettingsUiState, settings: Settings, viewModel: S
                 ) { Text(stringResource(R.string.settings_relay_remove)) }
             }
         }
-    }
+    } }
 }
 
 @Composable
@@ -399,6 +405,7 @@ private fun DeviceSection(state: SettingsUiState, settings: Settings, viewModel:
             onValueChange = { name = SettingsViewModel.trimToBytes(it, 64) },
             singleLine = true,
             label = { Text(stringResource(R.string.settings_device_name)) },
+            supportingText = { Text(stringResource(R.string.settings_device_name_hint)) },
             modifier = Modifier.fillMaxWidth(),
         )
         TextButton(
@@ -408,11 +415,13 @@ private fun DeviceSection(state: SettingsUiState, settings: Settings, viewModel:
         ) { Text(stringResource(R.string.action_save)) }
 
         Text(stringResource(R.string.settings_device_key), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp))
-        Text(
-            SettingsTexts.hardware(state.hardware),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        SettingsTexts.hardware(state.hardware, state.keyExists)?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         val fingerprint = state.fingerprint
         if (fingerprint != null) {
             Text(

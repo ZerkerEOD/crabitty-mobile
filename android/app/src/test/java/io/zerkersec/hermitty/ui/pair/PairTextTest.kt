@@ -23,6 +23,14 @@ class PairTextTest {
     }
 
     @Test
+    fun comparisonShowsTheHostNameAboveTheAddress() {
+        assertEquals(listOf("desk", "10.0.2.2:47343"), PairText.hostLines("desk", "10.0.2.2:47343"))
+        assertEquals(listOf("10.0.2.2:47343"), PairText.hostLines(null, "10.0.2.2:47343"))
+        assertEquals(listOf("10.0.2.2:47343"), PairText.hostLines("  ", "10.0.2.2:47343"))
+        assertEquals(listOf("10.0.2.2:47343"), PairText.hostLines("10.0.2.2:47343", "10.0.2.2:47343"))
+    }
+
+    @Test
     fun routesAndRoles() {
         val inv = Invitation(null, null, null, null, listOf("192.0.2.1:7300"), hosted = true, joinsSync = false)
         assertEquals(listOf("Direct: 192.0.2.1:7300", PairText.HOSTED_ROUTE), PairText.routes(inv))

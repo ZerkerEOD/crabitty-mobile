@@ -139,6 +139,25 @@ class GestureMachineTest {
     }
 
     @Test
+    fun handlesStayInsideTheView() {
+        m.bounds = p(400f, 300f)
+        // Column 0 of the first row: the start handle would hang off the left and top edges.
+        assertEquals(p(20f, 20f), m.handleCentre(SelectionHandle.START, p(0f, 0f)))
+        // The last column of the last row: the end handle would hang off the right and bottom.
+        assertEquals(p(380f, 280f), m.handleCentre(SelectionHandle.END, p(400f, 300f)))
+        // Away from the edges nothing moves.
+        assertEquals(p(100f, 80f), m.handleCentre(SelectionHandle.START, p(100f, 100f)))
+        assertEquals(p(300f, 160f), m.handleCentre(SelectionHandle.END, p(300f, 140f)))
+        // A clamped handle is still grabbed where it is drawn, and drags its anchor.
+        m.handles = HandleAnchors(start = p(0f, 0f), end = p(400f, 300f))
+        m.down(0, 22f, 22f, 0)
+        assertEquals(
+            listOf(Gesture.DragHandle(SelectionHandle.START, p(18f, 18f))),
+            m.move(listOf(0 to p(40f, 40f)), 10),
+        )
+    }
+
+    @Test
     fun touchAwayFromHandlesIsAnOrdinaryTap() {
         m.handles = HandleAnchors(start = p(100f, 100f), end = p(300f, 140f))
         m.down(0, 500f, 500f, 0)

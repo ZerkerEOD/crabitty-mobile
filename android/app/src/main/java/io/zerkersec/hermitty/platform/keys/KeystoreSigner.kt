@@ -182,5 +182,23 @@ class KeystoreSigner(context: Context) : PlatformSigner {
         private const val MARKER_DIR = "keys"
         private const val LEVEL_STRONGBOX = "strongbox"
         private const val LEVEL_TEE = "tee"
+
+        /** The core's device key alias (mobile.md 6.1; `DEVICE_KEY_ALIAS` in the core). */
+        const val DEVICE_KEY_ALIAS = "device-identity"
+
+        /**
+         * Whether [alias] has a key in the Android keystore; null when the keystore cannot be
+         * read. [hardwareLevel] answers with a prediction while there is no key, so the settings
+         * screen asks this first.
+         */
+        fun exists(alias: String): Boolean? = try {
+            KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }.containsAlias(alias)
+        } catch (e: GeneralSecurityException) {
+            null
+        } catch (e: ProviderException) {
+            null
+        } catch (e: IOException) {
+            null
+        }
     }
 }

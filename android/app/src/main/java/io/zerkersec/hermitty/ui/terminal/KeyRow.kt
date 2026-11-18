@@ -133,7 +133,10 @@ object KeyRow {
 
     fun functionSpokenName(code: KeyCode): String = if (code is KeyCode.F) "Function ${code.n}" else ""
 
-    private fun spokenText(text: String): String = when (text) {
+    private fun spokenText(text: String): String = symbolName(text) ?: text
+
+    /** The spoken name of a symbol key, or null for other text. */
+    fun symbolName(text: String): String? = when (text) {
         "|" -> "Vertical bar"
         "~" -> "Tilde"
         "/" -> "Slash"
@@ -151,6 +154,6 @@ object KeyRow {
         "`" -> "Backtick"
         "'" -> "Quote"
         "\"" -> "Double quote"
-        else -> text
+        else -> null
     }
 }

@@ -15,6 +15,8 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import io.zerkersec.hermitty.core.CoreLibrary
 import io.zerkersec.hermitty.core.MobileCoreInterface
 import io.zerkersec.hermitty.core.NetworkKind
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 /**
  * The process-wide calls of mobile.md 12.2 and 7.5, and their only caller in the app:
@@ -32,7 +34,26 @@ import io.zerkersec.hermitty.core.NetworkKind
  * re-attach) in [TerminalScreen].
  */
 object CoreLifecycleHooks {
+    @Volatile
     private var installed: MobileCoreInterface? = null
+
+    /**
+     * The calls run here, one at a time and in order, never on the main thread: the events
+     * arrive on the main thread, and a core call can block (the first `on_foreground` comes
+     * right after the core started, while the first screen is being drawn).
+     */
+    private val calls: ExecutorService = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "core-lifecycle").apply { isDaemon = true }
+    }
+
+    private fun call(block: (MobileCoreInterface) -> Unit) {
+        val core = installed ?: return
+        calls.execute {
+            // A call queued before an uninstall still goes to the core it was made for, unless
+            // that core has been replaced meanwhile.
+            if (installed === core) runCatching { block(core) }
+        }
+    }
     private var roaming: RoamingMonitor? = null
 
     fun install(app: Application, core: MobileCoreInterface) {
@@ -42,7 +63,7 @@ object CoreLifecycleHooks {
         installed = core
         ProcessLifecycleOwner.get().lifecycle.addObserver(processObserver)
         app.registerComponentCallbacks(memoryCallbacks)
-        roaming = RoamingMonitor(app) { kind -> installed?.let { c -> runCatching { c.onNetworkChanged(kind) } } }
+        roaming = RoamingMonitor(app) { kind -> call { it.onNetworkChanged(kind) } }
             .also { it.start() }
     }
 
@@ -56,24 +77,23 @@ object CoreLifecycleHooks {
     }
 
     private val processObserver = LifecycleEventObserver { _, event ->
-        val core = installed ?: return@LifecycleEventObserver
         when (event) {
-            Lifecycle.Event.ON_START -> runCatching { core.onForeground() }
-            Lifecycle.Event.ON_STOP -> runCatching { core.onBackground() }
+            Lifecycle.Event.ON_START -> call { it.onForeground() }
+            Lifecycle.Event.ON_STOP -> call { it.onBackground() }
             else -> Unit
         }
     }
 
     private val memoryCallbacks = object : ComponentCallbacks2 {
         override fun onTrimMemory(level: Int) {
-            if (TrimPolicy.dropsCaches(level)) installed?.let { runCatching { it.onMemoryWarning() } }
+            if (TrimPolicy.dropsCaches(level)) call { it.onMemoryWarning() }
         }
 
         override fun onConfigurationChanged(newConfig: Configuration) = Unit
 
         @Deprecated("Deprecated in the platform; onTrimMemory covers it")
         override fun onLowMemory() {
-            installed?.let { runCatching { it.onMemoryWarning() } }
+            call { it.onMemoryWarning() }
         }
     }
 }

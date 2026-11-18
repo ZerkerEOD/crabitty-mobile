@@ -159,12 +159,24 @@ class PushController private constructor(private val app: Context) {
         d.distributor to ct
     }
 
+    /**
+     * From `Application.onCreate`, on the main thread: only the channels are made there. The
+     * core library is loaded on a worker (loading it takes long enough to delay the first frame,
+     * and another component of a cold process may be loading it already), and the state follows.
+     */
     private fun start() {
-        CoreLibrary.ensureLoaded()
         notifier.ensureChannels()
-        dispatch(RegEvent.Refresh)
         scope.launch {
-            val s = withContext(actor) { load() }
+            try {
+                CoreLibrary.ensureLoaded()
+            } catch (e: LinkageError) {
+                // A build without its native library still starts; the screens say what is missing.
+                return@launch
+            }
+            val s = withContext(actor) {
+                handle(RegEvent.Refresh)
+                load()
+            }
             checkRelay(s.delivery)
             core()?.let { TicketRenewal.sync(app, it) }
         }

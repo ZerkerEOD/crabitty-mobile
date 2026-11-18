@@ -18,27 +18,27 @@
     <string name="splash_continue_action">Continue</string>
 
     <!-- pairing entries (5.2, 5.3) -->
-    <string name="pair_scan">Scan a pairing QR code</string>
-    <string name="pair_paste">Paste a pairing link</string>
-    <string name="pair_short_code">Type a short code</string>
+    <string name="pair_scan">Scan QR code</string>
+    <string name="pair_paste">Paste pairing link</string>
+    <string name="pair_short_code">Type short code</string>
 
     <!-- host list (5.2) -->
     <string name="hosts_pair_action">Pair with a host</string>
     <string name="hosts_empty_title">Pair with a host</string>
-    <string name="hosts_empty_body">Scan the QR code a host shows, or type its address and short code.</string>
+    <string name="hosts_empty_body">On the computer, choose Pair a device. Then scan the QR code it shows, or type its address and short code.</string>
     <string name="hosts_open_action">Show sessions</string>
     <string name="hosts_actions_for">Actions for %1$s</string>
     <string name="hosts_rename">Rename</string>
-    <string name="hosts_rename_hint">A name for %1$s on this phone only. Leave it empty to use the host\'s own name.</string>
+    <string name="hosts_rename_hint">Shown only on this phone. Leave empty to use %1$s.</string>
     <string name="hosts_label_field">Name on this phone</string>
     <string name="hosts_route_pref">Route</string>
     <string name="hosts_notifications_on">Turn notifications on</string>
     <string name="hosts_notifications_off">Turn notifications off</string>
     <string name="hosts_forget">Forget</string>
     <string name="hosts_forget_title">Forget %1$s?</string>
-    <string name="hosts_forget_body">This phone removes the pairing and everything it keeps for this host. To connect again, pair again.</string>
-    <string name="hosts_forget_tell">Also tell the host</string>
-    <string name="hosts_forgetting">Forgetting</string>
+    <string name="hosts_forget_body">Removes the pairing and this host\'s saved data from this phone. To use the host again, pair again.</string>
+    <string name="hosts_forget_tell">Also remove this phone from the host</string>
+    <string name="hosts_forgetting">Forgetting…</string>
 
     <!-- session list (5.4) -->
     <string name="sessions_agents">Agents</string>
@@ -46,16 +46,16 @@
     <string name="sessions_new_name">Name (optional)</string>
     <string name="sessions_new_create">Create</string>
     <string name="sessions_attach_action">Attach</string>
-    <string name="sessions_role">Your access: %1$s</string>
+    <string name="sessions_role">Access: %1$s</string>
     <string name="sessions_dormant">Dormant</string>
     <string name="sessions_tmux">tmux</string>
-    <string name="sessions_empty">No sessions yet. Create one with New session.</string>
+    <string name="sessions_empty">No sessions yet.</string>
     <string name="sessions_empty_view_only">No sessions on this host.</string>
     <string name="sessions_key_changed_title">This host\'s key changed</string>
-    <string name="sessions_key_changed_body">The host answered with a different key than the one paired, so this phone will not connect to it. If you changed the host on purpose, forget it here and pair again. If not, someone may be in the way: check the host first.</string>
+    <string name="sessions_key_changed_body">The host answered with a different key from the one this phone paired with, so the phone will not connect. If you reinstalled or reset the host, forget it here and pair again. If not, check the host first: someone may be intercepting the connection.</string>
     <string name="sessions_key_changed_forget">Forget this host</string>
     <string name="sessions_revoked_title">No longer paired</string>
-    <string name="sessions_revoked_body">%1$s removed this phone, so it cannot connect any more. Pair again to use this host, or remove it from this phone.</string>
+    <string name="sessions_revoked_body">%1$s removed this phone. Pair again to use it, or remove it from the list.</string>
     <string name="sessions_revoked_pair">Pair again</string>
     <string name="sessions_revoked_remove">Remove host</string>
 
@@ -64,46 +64,47 @@
     <string name="settings_unavailable">Settings could not be read.</string>
     <string name="settings_relay_section">Relay</string>
     <string name="settings_relay_url">Relay URL</string>
-    <string name="settings_relay_hint">Access is part of the URL if your relay needs it</string>
+    <string name="settings_relay_hint">If your relay gave you an access code, include it in the URL: https://CODE@host</string>
     <string name="settings_relay_remove">Remove</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_theme">Terminal theme</string>
     <string name="settings_font_size">Font size</string>
     <string name="settings_cursor_block">Block cursor</string>
-    <string name="settings_cursor_block_summary">Off shows a bar cursor</string>
+    <string name="settings_cursor_block_summary">When off, the cursor is a vertical bar</string>
     <string name="settings_key_row">Key row</string>
     <string name="settings_read_new_output">Read new output</string>
-    <string name="settings_read_new_output_summary">TalkBack reads text as it appears in the terminal</string>
+    <string name="settings_read_new_output_summary">TalkBack reads new terminal output aloud</string>
     <string name="settings_privacy">Privacy</string>
-    <string name="settings_secure_screen">Hide content in the app switcher and screenshots</string>
+    <string name="settings_secure_screen">Hide sessions in screenshots and recent apps</string>
     <string name="settings_app_lock">App lock</string>
-    <string name="settings_app_lock_summary">Unlock with biometrics or the device passcode</string>
+    <string name="settings_app_lock_summary">Unlock with fingerprint, face or screen lock</string>
     <string name="settings_app_lock_after">Lock after leaving the app</string>
     <string name="settings_lockscreen_details">Show notification details on the lock screen</string>
     <string name="settings_clipboard_clear">Clear copied text after 2 minutes</string>
-    <string name="settings_osc52">Clipboard writes from programs</string>
+    <string name="settings_osc52">Programs copying to clipboard</string>
     <string name="settings_notifications">Notifications</string>
-    <string name="settings_push_enabled">Notifications</string>
+    <string name="settings_push_enabled">Notifications from hosts</string>
     <string name="settings_sync">Theme sync</string>
-    <string name="settings_sync_code">Join code</string>
+    <string name="settings_sync_code">Join link</string>
     <string name="settings_sync_join">Join</string>
     <string name="settings_sync_now">Sync now</string>
     <string name="settings_sync_leave">Leave</string>
-    <string name="settings_sync_url">Sync URL (optional)</string>
-    <string name="settings_sync_url_hint">Only if your sync server needs it</string>
-    <string name="settings_sync_url_current">Sync URL: %1$s</string>
-    <string name="settings_device">This device</string>
+    <string name="settings_sync_url">Sync server URL (optional)</string>
+    <string name="settings_sync_url_hint">Leave empty to use the server from the join link</string>
+    <string name="settings_sync_url_current">Sync server: %1$s</string>
+    <string name="settings_device">This phone</string>
     <string name="settings_device_name">Device name</string>
+    <string name="settings_device_name_hint">Sent to hosts when you pair</string>
     <string name="settings_device_key">Device key</string>
     <string name="settings_device_fingerprint_show">Show fingerprint</string>
     <string name="settings_forget_all">Forget all hosts and keys</string>
-    <string name="settings_forget_all_body">Every pairing, the device key and all saved app data are removed from this phone. Hosts can be paired again afterwards.</string>
+    <string name="settings_forget_all_body">Removes every pairing, the device key and all app data from this phone. You can pair again afterwards.</string>
     <string name="settings_forget_all_confirm">Forget everything</string>
 
     <!-- key row editor (5.8) -->
     <string name="key_row_reset">Reset</string>
     <string name="key_row_add">Add a key</string>
-    <string name="key_row_text">Text key</string>
+    <string name="key_row_text">Custom key text</string>
     <string name="key_row_add_text">Add</string>
     <string name="key_row_move_up">Move %1$s left</string>
     <string name="key_row_move_down">Move %1$s right</string>
@@ -120,4 +121,12 @@
     <string name="about_diagnostics_hint">Versions and counts only: no host names, addresses, keys or session names.</string>
     <string name="about_diagnostics_label">Diagnostics</string>
     <string name="about_notices">Third-party notices</string>
+
+    <!-- app lock (5.8) -->
+    <string name="lock_locked">Locked</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_no_prompt">The unlock prompt cannot open on this screen.</string>
+
+    <!-- pairing camera (5.3) -->
+    <string name="pair_camera_view">Camera view. Point it at the QR code on the host\'s screen.</string>
 </resources>

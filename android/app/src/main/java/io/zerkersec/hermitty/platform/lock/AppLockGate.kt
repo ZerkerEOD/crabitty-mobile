@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.zerkersec.hermitty.R
 import io.zerkersec.hermitty.brand.Brand
 
 /**
@@ -98,11 +100,12 @@ private fun LockCover(lock: AppLock) {
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Locked",
+                text = stringResource(R.string.lock_locked),
                 style = MaterialTheme.typography.bodyLarge,
                 color = Color(Brand.PALETTE_CHALK_DIM),
             )
-            val shown = message ?: if (activity !is FragmentActivity) TEXT_NO_PROMPT else null
+            val noPrompt = stringResource(R.string.lock_no_prompt)
+            val shown = message ?: if (activity !is FragmentActivity) noPrompt else null
             if (shown != null) {
                 Spacer(Modifier.height(16.dp))
                 Text(
@@ -113,6 +116,7 @@ private fun LockCover(lock: AppLock) {
                 )
             }
             Spacer(Modifier.height(24.dp))
+            val unlockLabel = stringResource(R.string.lock_unlock)
             Button(
                 onClick = unlock,
                 enabled = activity is FragmentActivity,
@@ -122,15 +126,14 @@ private fun LockCover(lock: AppLock) {
                 ),
                 modifier = Modifier
                     .heightIn(min = 48.dp)
-                    .semantics { contentDescription = "Unlock" },
+                    .semantics { contentDescription = unlockLabel },
             ) {
-                Text("Unlock")
+                Text(unlockLabel)
             }
         }
     }
 }
 
-private const val TEXT_NO_PROMPT = "The unlock prompt is not available on this screen."
 
 /** The activity behind a Compose context. */
 internal fun Context.findActivity(): Activity? {

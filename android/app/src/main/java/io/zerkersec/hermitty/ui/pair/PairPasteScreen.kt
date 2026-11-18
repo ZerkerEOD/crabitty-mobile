@@ -24,6 +24,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.zerkersec.hermitty.ui.app.PrivateInput
 import io.zerkersec.hermitty.ui.app.SecureWhileShown
 
 /**
@@ -46,7 +47,7 @@ fun PairPasteScreen(vm: PairViewModel, nav: PairNavigation) {
         }
     }
 
-    PairScaffold(PairText.TITLE_PASTE, nav::back) {
+    PrivateInput { PairScaffold(PairText.TITLE_PASTE, nav::back) {
         if (idle) {
             BodyText(PairText.PASTE_HINT, dim = true)
             OutlinedTextField(
@@ -85,7 +86,7 @@ fun PairPasteScreen(vm: PairViewModel, nav: PairNavigation) {
         InviteStateContent(state, vm, nav, againLabel = PairText.TRY_AGAIN) { }
 
         if (idle) SecondaryButton(PairText.USE_SHORT, nav::toShortCode)
-    }
+    } }
 }
 
 /** The clipboard's first item as text (read only on the user's tap). */

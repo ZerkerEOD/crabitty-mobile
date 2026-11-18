@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -34,7 +36,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -145,20 +149,39 @@ private fun KeyItem(
     onRemove: () -> Unit,
 ) {
     val spoken = KeyRows.spoken(item)
+    val moveUp = stringResource(R.string.key_row_move_up, spoken)
+    val moveDown = stringResource(R.string.key_row_move_down, spoken)
+    val remove = stringResource(R.string.key_row_remove, spoken)
+    // Only the moves that do something are offered, on screen and to TalkBack: the first key
+    // cannot move left, the last cannot move right.
+    val moves = KeyRows.moves(first, last)
     ListItem(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics {
+                customActions = buildList {
+                    if (moves.left) add(CustomAccessibilityAction(moveUp) { onUp(); true })
+                    if (moves.right) add(CustomAccessibilityAction(moveDown) { onDown(); true })
+                    add(CustomAccessibilityAction(remove) { onRemove(); true })
+                }
+            },
         headlineContent = { Text(KeyRows.caption(item), modifier = Modifier.semantics { contentDescription = spoken }) },
         supportingContent = { Text(spoken) },
         trailingContent = {
             Row {
-                IconButton(onClick = onUp, enabled = !first) {
-                    Icon(Icons.Filled.KeyboardArrowUp, contentDescription = stringResource(R.string.key_row_move_up, spoken))
+                // A missing move keeps its place, so the buttons stay in columns down the list.
+                if (moves.left) {
+                    IconButton(onClick = onUp) { Icon(Icons.Filled.KeyboardArrowUp, contentDescription = moveUp) }
+                } else {
+                    Spacer(Modifier.size(48.dp))
                 }
-                IconButton(onClick = onDown, enabled = !last) {
-                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = stringResource(R.string.key_row_move_down, spoken))
+                if (moves.right) {
+                    IconButton(onClick = onDown) { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = moveDown) }
+                } else {
+                    Spacer(Modifier.size(48.dp))
                 }
                 IconButton(onClick = onRemove) {
-                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.key_row_remove, spoken))
+                    Icon(Icons.Filled.Close, contentDescription = remove)
                 }
             }
         },

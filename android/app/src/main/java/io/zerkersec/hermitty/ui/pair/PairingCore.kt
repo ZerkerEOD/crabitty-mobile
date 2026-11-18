@@ -31,8 +31,11 @@ sealed interface PairInput {
     data object NotPairing : PairInput
 }
 
-/** The daemon key the short-code check found (`FingerprintCheck`). */
-data class HostFingerprint(val keyId: String, val fingerprint: String, val endpoint: String)
+/**
+ * The daemon key the short-code check found (`FingerprintCheck`). [name] is the host's own name
+ * when the check learnt one; the interface does not carry it yet, so it is null today.
+ */
+data class HostFingerprint(val keyId: String, val fingerprint: String, val endpoint: String, val name: String? = null)
 
 /** A paired host. */
 data class PairedHost(val id: String, val name: String)

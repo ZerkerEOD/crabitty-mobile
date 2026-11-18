@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class SettingsUiState(
     val loading: Boolean = true,
@@ -28,6 +29,8 @@ data class SettingsUiState(
     val themes: List<ThemeInfo> = emptyList(),
     val sync: SyncInfo? = null,
     val hardware: HardwareLevel? = null,
+    /** Whether the device key exists yet; null when that could not be read. */
+    val keyExists: Boolean? = null,
     /** The device key fingerprint, read only on request ("Show"), since reading creates the key. */
     val fingerprint: String? = null,
     /** A call in progress (relay URL, sync, forget): its controls are disabled. */
@@ -48,8 +51,9 @@ class SettingsViewModel(
     private val onApplied: (Settings) -> Unit = AppCore::noteSettings,
     private val onHostsEdited: () -> Unit = AppCore::hostsEdited,
     private val onPushOff: () -> Unit = AppCore::pushTurnedOff,
+    private val deviceKeyExists: () -> Boolean? = AppCore::deviceKeyExists,
     scope: CoroutineScope? = null,
-    work: CoroutineDispatcher = defaultWork,
+    private val work: CoroutineDispatcher = defaultWork,
 ) : CoreViewModel(core, scope, work) {
     private val mutable = MutableStateFlow(SettingsUiState())
     val state: StateFlow<SettingsUiState> = mutable
@@ -64,7 +68,9 @@ class SettingsViewModel(
             val settings = attempt { it.settings() }
             val themes = attempt { it.themes() }
             val sync = attempt { it.syncInfo() }
-            val hardware = attempt { it.deviceHardware() }
+            val exists = keyExists()
+            // Before the key exists the platform can only predict where it would go: not shown.
+            val hardware = if (exists == true) attempt { it.deviceHardware() } else null
             mutable.update {
                 it.copy(
                     loading = false,
@@ -72,6 +78,7 @@ class SettingsViewModel(
                     themes = (themes as? Outcome.Ok)?.value ?: emptyList(),
                     sync = (sync as? Outcome.Ok)?.value ?: it.sync,
                     hardware = (hardware as? Outcome.Ok)?.value,
+                    keyExists = exists,
                     problem = (settings as? Outcome.Failed)?.message,
                 )
             }
@@ -175,7 +182,7 @@ class SettingsViewModel(
     fun joinSync(code: String) {
         val clean = code.trim()
         if (clean.isEmpty()) {
-            mutable.update { it.copy(message = "Paste the join code first.") }
+            mutable.update { it.copy(message = "Paste the join link first.") }
             return
         }
         busySync(success = "Joined theme sync.") { it.syncJoin(clean) }
@@ -190,9 +197,24 @@ class SettingsViewModel(
     fun showFingerprint() {
         scope.launch {
             when (val r = attempt { it.deviceFingerprint() }) {
-                is Outcome.Ok -> mutable.update { it.copy(fingerprint = r.value) }
+                is Outcome.Ok -> {
+                    // Reading the fingerprint creates the key: say where it went.
+                    val exists = keyExists()
+                    val hardware = if (exists == true) attempt { it.deviceHardware() } else null
+                    mutable.update {
+                        it.copy(fingerprint = r.value, keyExists = exists, hardware = (hardware as? Outcome.Ok)?.value)
+                    }
+                }
                 is Outcome.Failed -> mutable.update { it.copy(message = r.message) }
             }
+        }
+    }
+
+    private suspend fun keyExists(): Boolean? = withContext(work) {
+        try {
+            deviceKeyExists()
+        } catch (e: Exception) {
+            null
         }
     }
 

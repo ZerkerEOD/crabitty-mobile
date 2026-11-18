@@ -15,6 +15,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** About's version lines: [app] and [core] when known; [coreMissing] when the core gave none. */
+data class VersionLines(val app: String?, val core: String?, val coreMissing: Boolean)
+
 /** A third-party component and its licence (5.8 About). */
 data class Notice(val component: String, val licence: String)
 
@@ -91,6 +94,17 @@ class AboutViewModel(
         )
 
         const val LICENCE = "Apache-2.0"
+
+        /**
+         * The version lines of About, as the app and the core report them (nothing invented):
+         * one line when both are the same, else the app's `versionName` and the core's.
+         */
+        fun versionLines(app: String, core: String?): VersionLines {
+            val a = app.trim().ifEmpty { null }
+            val c = core?.trim()?.ifEmpty { null }
+            return if (a != null && a == c) VersionLines(a, null, coreMissing = false)
+            else VersionLines(a, c, coreMissing = c == null)
+        }
     }
 }
 

@@ -23,12 +23,13 @@ class SettingsViewModelTest {
     private val applied = mutableListOf<Settings>()
     private val scope = FakeCore.inlineScope()
     private var pushOff = 0
+    private var keyExists: Boolean? = true
 
     @After
     fun tearDown() = scope.cancel()
 
     private fun model() = SettingsViewModel(
-        { core }, sync, onApplied = { applied += it }, onPushOff = { pushOff++ }, scope = scope,
+        { core }, sync, onApplied = { applied += it }, onPushOff = { pushOff++ }, deviceKeyExists = { keyExists }, scope = scope,
         work = Dispatchers.Unconfined,
     )
 
@@ -52,6 +53,20 @@ class SettingsViewModelTest {
         vm.setPushEnabled(false)
         assertTrue(vm.state.value.settings!!.pushEnabled)
         assertEquals(0, pushOff)
+    }
+
+    @Test
+    fun keyStorageIsReadOnlyOnceTheKeyExists() {
+        keyExists = false
+        val vm = model()
+        assertEquals(false, vm.state.value.keyExists)
+        assertNull(vm.state.value.hardware)
+        // "Show fingerprint" creates the key; the screen then says where it is.
+        keyExists = true
+        vm.showFingerprint()
+        assertEquals("SHA256:abcdefghijklmnopqrstuv", vm.state.value.fingerprint)
+        assertEquals(true, vm.state.value.keyExists)
+        assertEquals(HardwareLevel.TEE, vm.state.value.hardware)
     }
 
     @Test

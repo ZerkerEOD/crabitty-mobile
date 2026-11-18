@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -104,6 +106,7 @@ fun TerminalScreen(
     TerminalContent(vm.controller, onBack, modifier)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TerminalContent(controller: TerminalController, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val state by controller.state.collectAsState()
@@ -123,6 +126,14 @@ internal fun TerminalContent(controller: TerminalController, onBack: () -> Unit,
         // session keeps the focus too: typing there is swallowed, and must not reach the
         // top bar's buttons (Enter would press "Back").
         if (state.phase == TerminalPhase.Attached) viewport?.inputView?.requestFocus()
+    }
+    // The soft keyboard's state while the terminal has the focus of a focused window, so that
+    // returning restores it (hidden stays hidden). Changes while the window is unfocused (going
+    // to the background, a dialog on top) are the system's, not the user's: not recorded.
+    val imeVisible = WindowInsets.isImeVisible
+    LaunchedEffect(imeVisible, viewport, controller) {
+        val input = viewport?.inputView ?: return@LaunchedEffect
+        if (input.hasWindowFocus() && input.isFocused) controller.keyboardVisibility(imeVisible)
     }
     LaunchedEffect(state.readNewOutput, controller) {
         // "Read new output" (14.4): at most one announcement a second.

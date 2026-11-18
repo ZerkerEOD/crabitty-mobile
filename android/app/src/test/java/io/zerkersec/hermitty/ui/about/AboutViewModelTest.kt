@@ -46,6 +46,14 @@ class AboutViewModelTest {
     }
 
     @Test
+    fun versionLinesAreWhatAppAndCoreReport() {
+        assertEquals(VersionLines("0.7.0", null, coreMissing = false), AboutViewModel.versionLines("0.7.0", "0.7.0"))
+        assertEquals(VersionLines("1.2.3", "0.7.0", coreMissing = false), AboutViewModel.versionLines("1.2.3", "0.7.0"))
+        assertEquals(VersionLines("1.2.3", null, coreMissing = true), AboutViewModel.versionLines("1.2.3", null))
+        assertEquals(VersionLines(null, "0.7.0", coreMissing = false), AboutViewModel.versionLines("", "0.7.0"))
+    }
+
+    @Test
     fun noticesNameTheRequiredLicences() {
         val text = AboutViewModel.notices.joinToString { "${it.component} ${it.licence}" }
         assertTrue(text.contains("UniFFI MPL-2.0"))

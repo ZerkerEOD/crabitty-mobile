@@ -23,13 +23,15 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.zerkersec.hermitty.ui.app.PrivateInput
 import io.zerkersec.hermitty.ui.app.SecureWhileShown
 
 /**
  * Pairing by short code (mobile.md 5.3 item 3, 15.2 P8): the host address and the 33-symbol
  * code; "Check host" dials with an unpinned key and sends nothing; the fingerprint is shown large
  * with "Does the host show the same fingerprint?"; only "Same" sends the proof. The code field
- * is not saved in the instance state and is cleared after pairing; the window is secure.
+ * is not saved in the instance state and is cleared after pairing; the window is secure, and
+ * neither field is offered to autofill or keyboard learning ([PrivateInput]).
  */
 @Composable
 fun PairShortCodeScreen(vm: PairViewModel, nav: PairNavigation) {
@@ -39,7 +41,7 @@ fun PairShortCodeScreen(vm: PairViewModel, nav: PairNavigation) {
     // Not rememberSaveable: the code must not reach the saved instance state.
     var code by remember { mutableStateOf("") }
 
-    PairScaffold(if (state is ShortState.Compare) PairText.TITLE_COMPARE else PairText.TITLE_SHORT, nav::back) {
+    PrivateInput { PairScaffold(if (state is ShortState.Compare) PairText.TITLE_COMPARE else PairText.TITLE_SHORT, nav::back) {
         when (val s = state) {
             is ShortState.Entry -> {
                 BodyText(PairText.CHECK_EXPLAINED, dim = true)
@@ -87,7 +89,7 @@ fun PairShortCodeScreen(vm: PairViewModel, nav: PairNavigation) {
             ShortState.Checking -> BusyBlock(PairText.CONNECTING)
             is ShortState.Compare -> {
                 FingerprintText(s.found.fingerprint)
-                Field(PairText.NAME, s.found.endpoint)
+                HostField(s.found)
                 BodyText(PairText.COMPARE_QUESTION)
                 PrimaryButton(PairText.SAME, vm::same)
                 SecondaryButton(PairText.DIFFERENT, vm.shortCode::different)
@@ -114,7 +116,14 @@ fun PairShortCodeScreen(vm: PairViewModel, nav: PairNavigation) {
                 SecondaryButton(PairText.CANCEL, nav::back)
             }
         }
-    }
+    } }
+}
+
+/** The host found by the check: its own name with the address below, or the address alone. */
+@Composable
+private fun HostField(found: HostFingerprint) {
+    val lines = PairText.hostLines(found.name, found.endpoint)
+    if (lines.size == 2) Field(PairText.NAME, lines.joinToString("\n")) else Field(PairText.ADDRESS, lines[0])
 }
 
 @Composable

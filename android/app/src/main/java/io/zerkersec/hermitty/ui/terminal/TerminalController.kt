@@ -437,6 +437,24 @@ class TerminalController(
 
     private val inputAllowed: Boolean get() = session != null && !_state.value.readOnly
 
+    /**
+     * Whether the soft keyboard was showing the last time the terminal had the focus of a
+     * focused window ([keyboardVisibility]). Off at first: the keyboard waits for a tap (5.5).
+     */
+    private var keyboardUp = false
+
+    /** The soft keyboard was seen shown or hidden while the terminal had the focus. */
+    fun keyboardVisibility(visible: Boolean) {
+        keyboardUp = visible
+    }
+
+    /**
+     * The terminal got the focus back (the window came back, a dialog closed, the screen was
+     * returned to): whether the keyboard should show. Hidden stays hidden; a keyboard the user
+     * had open comes back, unless typing is no longer possible.
+     */
+    fun keyboardOnReturn(): Boolean = keyboardUp && inputAllowed
+
     private fun stickyModifiers(): Modifiers =
         Modifiers(shift = false, ctrl = ctrl.active, alt = alt.active, meta = false)
 

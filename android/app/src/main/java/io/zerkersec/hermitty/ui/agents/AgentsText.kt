@@ -17,7 +17,7 @@ object AgentsText {
     const val BACK = "Back"
     const val RETRY = "Try again"
     const val RECONNECT = "Reconnect"
-    const val OPENING = "Connecting to the host's agents"
+    const val OPENING = "Connecting…"
     const val EMPTY = "No agent sessions on this host. Agents started on the host appear here."
     const val NO_TRANSCRIPT = "No transcript yet."
     const val LOAD_OLDER = "Load older entries"
@@ -39,6 +39,7 @@ object AgentsText {
     const val SHOW_MORE = "Show more"
     const val SHOW_LESS = "Show less"
     const val DISMISS = "Dismiss"
+    const val OPEN_TRANSCRIPT = "Open transcript"
     const val CHANNEL_CLOSED = "The connection to the host's agents closed."
 
     fun state(state: AgentState): String = when (state) {
@@ -65,6 +66,12 @@ object AgentsText {
         seconds == 1L -> "Ends in 1 second"
         else -> "Ends in $seconds seconds"
     }
+
+    fun stateLabel(text: String): String = "State: $text"
+
+    fun allow(tool: String): String = "$ALLOW $tool"
+
+    fun deny(tool: String): String = "$DENY $tool"
 
     fun requestTitle(tool: String): String = "Permission request: $tool"
 
@@ -100,7 +107,7 @@ object AgentsText {
      * is a plain sentence (5.3 item 4); otherwise a fixed sentence.
      */
     fun error(t: Throwable): String = when (t) {
-        is CoreException.NotImplemented -> "Agents are not available in this version of the app yet."
+        is CoreException.NotImplemented -> "Agents are not available yet."
         is CoreException.ReadOnly -> "This device has view-only access to this host."
         is CoreException.NotPaired -> "This host is no longer paired with this device."
         is CoreException.KeyChanged -> "The host's identity changed. Pair with it again before connecting."

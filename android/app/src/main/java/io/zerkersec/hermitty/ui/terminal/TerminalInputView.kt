@@ -84,6 +84,14 @@ class TerminalInputView(context: Context) : View(context) {
         setWillNotDraw(false)
         contentDescription = TerminalText.TERMINAL_LABEL
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
+        // Terminal input (passwords at prompts included) is never offered to autofill.
+        importantForAutofill = IMPORTANT_FOR_AUTOFILL_NO
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        gestures.bounds = Point(w.toFloat(), h.toFloat())
+        invalidate()
     }
 
     // ------------------------------------------------------------------ IME
@@ -107,6 +115,30 @@ class TerminalInputView(context: Context) : View(context) {
 
     fun hideKeyboard() {
         imm?.hideSoftInputFromWindow(windowToken, 0)
+    }
+
+    /**
+     * The window or this view got the focus back: put the soft keyboard back the way it was when
+     * the user left ([TerminalController.keyboardOnReturn]). Android may otherwise show it on its
+     * own for a focused editor. The wish is read now, before anything the system shows meanwhile
+     * is reported, and applied once the focus change has settled.
+     */
+    private fun restoreKeyboard() {
+        val want = controller?.keyboardOnReturn() ?: return
+        post {
+            if (!hasWindowFocus() || !isFocused) return@post
+            if (want) showKeyboard() else hideKeyboard()
+        }
+    }
+
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        if (hasWindowFocus && isFocused) restoreKeyboard()
+    }
+
+    override fun onFocusChanged(gainFocus: Boolean, direction: Int, previouslyFocusedRect: android.graphics.Rect?) {
+        super.onFocusChanged(gainFocus, direction, previouslyFocusedRect)
+        if (gainFocus && hasWindowFocus()) restoreKeyboard()
     }
 
     fun restartInput() {

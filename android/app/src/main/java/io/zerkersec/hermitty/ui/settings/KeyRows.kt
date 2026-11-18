@@ -1,6 +1,7 @@
 package io.zerkersec.hermitty.ui.settings
 
 import io.zerkersec.hermitty.core.KeyRowItem
+import io.zerkersec.hermitty.ui.terminal.KeyRow
 
 /** The key row (5.5) as settings edit it (5.8 "the key row editor"). Pure, for tests. */
 object KeyRows {
@@ -47,6 +48,11 @@ object KeyRows {
         return list
     }
 
+    /** Which moves a key at a position can make in the editor. */
+    data class Moves(val left: Boolean, val right: Boolean)
+
+    fun moves(first: Boolean, last: Boolean) = Moves(left = !first, right = !last)
+
     /** What the key shows on the row. */
     fun caption(item: KeyRowItem): String = when (item) {
         is KeyRowItem.Esc -> "Esc"
@@ -67,29 +73,10 @@ object KeyRows {
         is KeyRowItem.Text -> item.text
     }
 
-    /** The spoken name of the key (14.4: "Control", "Escape"). */
-    fun spoken(item: KeyRowItem): String = when (item) {
-        is KeyRowItem.Esc -> "Escape"
-        is KeyRowItem.Tab -> "Tab"
-        is KeyRowItem.Ctrl -> "Control"
-        is KeyRowItem.Alt -> "Alt"
-        is KeyRowItem.Up -> "Arrow up"
-        is KeyRowItem.Down -> "Arrow down"
-        is KeyRowItem.Left -> "Arrow left"
-        is KeyRowItem.Right -> "Arrow right"
-        is KeyRowItem.Home -> "Home"
-        is KeyRowItem.End -> "End"
-        is KeyRowItem.PageUp -> "Page up"
-        is KeyRowItem.PageDown -> "Page down"
-        is KeyRowItem.FunctionPage -> "Function keys"
-        is KeyRowItem.Paste -> "Paste"
-        is KeyRowItem.HideKeyboard -> "Hide keyboard"
-        is KeyRowItem.Text -> when (item.text) {
-            "|" -> "Vertical bar"
-            "~" -> "Tilde"
-            "/" -> "Slash"
-            "-" -> "Minus"
-            else -> "Type ${item.text}"
-        }
-    }
+    /**
+     * The spoken name of the key (14.4: "Control", "Escape"): the terminal key row's names, so
+     * both say the same; a typed text key that is not a known symbol is "Type <text>".
+     */
+    fun spoken(item: KeyRowItem): String =
+        if (item is KeyRowItem.Text) KeyRow.symbolName(item.text) ?: "Type ${item.text}" else KeyRow.spokenName(item)
 }

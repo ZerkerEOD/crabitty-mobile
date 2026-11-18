@@ -80,8 +80,8 @@ class QrCamera(
     }
 
     companion object {
-        const val TEXT_NO_CAMERA = "This phone has no camera. Paste the pairing text or type the short code instead."
-        const val TEXT_CAMERA_FAILED = "The camera could not be opened. Paste the pairing text or type the short code instead."
+        const val TEXT_NO_CAMERA = "This phone has no camera. Paste the pairing link or type the short code instead."
+        const val TEXT_CAMERA_FAILED = "The camera could not be opened. Paste the pairing link or type the short code instead."
 
         /** Width over height of the preview as shown: buffers are landscape, the screen usually portrait. */
         fun displayAspect(context: Context, width: Int, height: Int): Float {

@@ -200,6 +200,26 @@ class TerminalControllerTest {
     }
 
     @Test
+    fun keyboardComesBackOnlyIfItWasShowingWhenTheUserLeft() {
+        val c = controller()
+        // Never shown: returning keeps it hidden (5.5: the keyboard waits for a tap).
+        assertFalse(c.keyboardOnReturn())
+        c.keyboardVisibility(true)
+        assertTrue(c.keyboardOnReturn())
+        // The user closed it before leaving: hidden stays hidden.
+        c.keyboardVisibility(false)
+        assertFalse(c.keyboardOnReturn())
+    }
+
+    @Test
+    fun keyboardDoesNotComeBackWhenTypingIsNotAllowed() {
+        core.role = DeviceRole.READ_ONLY
+        val c = controller()
+        c.keyboardVisibility(true)
+        assertFalse(c.keyboardOnReturn())
+    }
+
+    @Test
     fun readOnlyRoleRefusesInputLocally() {
         core.role = DeviceRole.READ_ONLY
         val c = controller()

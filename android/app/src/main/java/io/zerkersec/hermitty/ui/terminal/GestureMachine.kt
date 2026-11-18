@@ -85,6 +85,12 @@ class GestureMachine(private val config: GestureConfig) {
     /** Set by the owner when a selection exists, so a touch on a handle drags it. */
     var handles: HandleAnchors? = null
 
+    /**
+     * The view's size in surface pixels (width, height), set by the owner on layout; handles are
+     * kept inside it ([handleCentre]). Null: not laid out yet, no clamping.
+     */
+    var bounds: Point? = null
+
     /** When a still finger becomes a long press; null when no long press is pending. */
     var longPressDeadline: Long? = null
         private set
@@ -92,11 +98,17 @@ class GestureMachine(private val config: GestureConfig) {
     /**
      * Where a handle is drawn and grabbed: the start handle hangs above its anchor (the top of
      * the first cell), the end handle below its anchor (the bottom of the last cell), so
-     * neither covers the selected text.
+     * neither covers the selected text. A handle at an edge (column 0, the last column, the
+     * first or last row) is moved inward so that all of it stays inside [bounds].
      */
-    fun handleCentre(handle: SelectionHandle, anchor: Point): Point = when (handle) {
-        SelectionHandle.START -> Point(anchor.x, anchor.y - config.handleRadiusPx)
-        SelectionHandle.END -> Point(anchor.x, anchor.y + config.handleRadiusPx)
+    fun handleCentre(handle: SelectionHandle, anchor: Point): Point {
+        val r = config.handleRadiusPx
+        val c = when (handle) {
+            SelectionHandle.START -> Point(anchor.x, anchor.y - r)
+            SelectionHandle.END -> Point(anchor.x, anchor.y + r)
+        }
+        val b = bounds ?: return c
+        return Point(clampInside(c.x, r, b.x), clampInside(c.y, r, b.y))
     }
 
     fun down(id: Int, x: Float, y: Float, t: Long): List<Gesture> {
@@ -281,6 +293,10 @@ class GestureMachine(private val config: GestureConfig) {
     }
 
     private companion object {
+        /** [v] moved into `r..size - r`; a view smaller than the handle centres it. */
+        fun clampInside(v: Float, r: Float, size: Float): Float =
+            if (size < 2 * r) size / 2 else v.coerceIn(r, size - r)
+
         fun dist(a: Point, b: Point) = hypot(a.x - b.x, a.y - b.y)
         fun span(a: Point, b: Point) = dist(a, b)
         fun centre(a: Point, b: Point) = Point((a.x + b.x) / 2f, (a.y + b.y) / 2f)

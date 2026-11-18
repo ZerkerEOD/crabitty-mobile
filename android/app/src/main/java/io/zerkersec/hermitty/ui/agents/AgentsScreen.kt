@@ -293,7 +293,7 @@ private fun SessionRow(session: AgentSession, pending: Int, onOpen: () -> Unit) 
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .background(Palette.ink2, RoundedCornerShape(8.dp))
-            .clickable(onClickLabel = "Open transcript", onClick = onOpen)
+            .clickable(onClickLabel = AgentsText.OPEN_TRANSCRIPT, onClick = onOpen)
             .semantics(mergeDescendants = true) { }
             .padding(12.dp),
     ) {
@@ -350,7 +350,7 @@ private fun StateChip(state: AgentState, text: String) {
             .padding(start = 8.dp)
             .border(1.dp, border, RoundedCornerShape(12.dp))
             .padding(horizontal = 8.dp, vertical = 2.dp)
-            .semantics { contentDescription = "State: $text" },
+            .semantics { contentDescription = AgentsText.stateLabel(text) },
     )
 }
 
@@ -412,14 +412,14 @@ private fun PermissionCard(
                     colors = ButtonDefaults.buttonColors(containerColor = Palette.crimson, contentColor = Palette.chalk),
                     modifier = Modifier
                         .heightIn(min = 48.dp)
-                        .semantics { contentDescription = "Allow ${request.tool}" },
+                        .semantics { contentDescription = AgentsText.allow(request.tool) },
                 ) { Text(AgentsText.ALLOW) }
                 OutlinedButton(
                     onClick = { onDecide(false) },
                     enabled = !deciding && left > 0,
                     modifier = Modifier
                         .heightIn(min = 48.dp)
-                        .semantics { contentDescription = "Deny ${request.tool}" },
+                        .semantics { contentDescription = AgentsText.deny(request.tool) },
                 ) { Text(AgentsText.DENY, color = Palette.chalk) }
                 if (deciding) Text(AgentsText.SENDING, color = Palette.chalkDim, style = MaterialTheme.typography.labelMedium)
             }

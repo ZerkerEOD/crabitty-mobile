@@ -20,6 +20,7 @@ import io.zerkersec.hermitty.core.PlatformSigner
 import io.zerkersec.hermitty.core.PlatformTrust
 import io.zerkersec.hermitty.core.Settings
 import io.zerkersec.hermitty.core.SyncInfo
+import io.zerkersec.hermitty.platform.keys.KeystoreSigner
 import io.zerkersec.hermitty.platform.push.PushController
 import io.zerkersec.hermitty.platform.push.TicketRenewal
 import io.zerkersec.hermitty.ui.terminal.CoreLifecycleHooks
@@ -135,6 +136,12 @@ object AppCore : CoreSource {
     /** The core if it is already running; never starts it. */
     fun startedOrNull(): MobileCore? = core
 
+    /**
+     * Whether the device key (`device-identity`, mobile.md 6.1) is in the Android keystore yet;
+     * null when the keystore cannot be read. Blocking: call it off the main thread.
+     */
+    fun deviceKeyExists(): Boolean? = KeystoreSigner.exists(KeystoreSigner.DEVICE_KEY_ALIAS)
+
     /** Why the last start failed, as a plain sentence; null when it has not failed. */
     fun failure(): String? = lastFailure
 
@@ -146,6 +153,10 @@ object AppCore : CoreSource {
      */
     fun core(): MobileCore {
         core?.let { return it }
+        if (debuggable && Looper.getMainLooper().isCurrentThread) {
+            // A start here blocks the first frames (seconds on an emulator): find the caller.
+            Log.w(TAG, "the core is being started or awaited on the main thread", Throwable())
+        }
         synchronized(this) {
             core?.let { return it }
             val started = start()

@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -43,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.zerkersec.hermitty.R
 import io.zerkersec.hermitty.brand.Brand
 import kotlinx.coroutines.delay
 
@@ -62,6 +64,7 @@ internal fun PairScaffold(
     onBack: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val backLabel = stringResource(R.string.action_back)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -74,9 +77,9 @@ internal fun PairScaffold(
         ) {
             TextButton(
                 onClick = onBack,
-                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Back" },
+                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = backLabel },
             ) {
-                Text("Back", color = CrimsonBright)
+                Text(backLabel, color = CrimsonBright)
             }
             Text(
                 text = title,
@@ -173,7 +176,7 @@ internal fun FingerprintText(fingerprint: String) {
             fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.Bold,
             color = Chalk,
-            modifier = Modifier.padding(16.dp).semantics { contentDescription = "Fingerprint $fingerprint" },
+            modifier = Modifier.padding(16.dp).semantics { contentDescription = "${PairText.FINGERPRINT} $fingerprint" },
         )
     }
 }

@@ -10,12 +10,12 @@
     <string name="push_public_title">Activity on a host</string>
     <string name="push_generic_headline">Host event</string>
 
-    <string name="push_delivery_title">Delivered through</string>
+    <string name="push_delivery_title">Delivery</string>
     <string name="push_delivery_off">None</string>
     <string name="push_delivery_firebase">Firebase</string>
     <string name="push_delivery_firebase_unavailable">Firebase (not set up in this build)</string>
     <string name="push_delivery_unifiedpush">UnifiedPush through %1$s</string>
-    <string name="push_no_distributor">To use UnifiedPush, install a UnifiedPush app first.</string>
+    <string name="push_no_distributor">To use UnifiedPush, install a UnifiedPush distributor app first.</string>
 
     <string name="push_state_off">Notifications are off.</string>
     <string name="push_state_waiting">Setting up notifications…</string>
@@ -26,10 +26,10 @@
     <string name="push_fail_distributor_refused">The UnifiedPush app turned down the registration. Check its settings, then try again.</string>
     <string name="push_fail_distributor_dropped">The UnifiedPush app ended the registration. Try again.</string>
     <string name="push_fail_bad_endpoint">The UnifiedPush app gave a push endpoint the relay cannot use.</string>
-    <string name="push_fail_relay_unreachable">The relay could not be reached. Notifications are set up at the next connection.</string>
+    <string name="push_fail_relay_unreachable">The relay could not be reached. Notifications will be set up the next time it can be reached.</string>
     <string name="push_fail_relay_refused">The relay did not accept the registration. Check the relay URL in settings.</string>
     <string name="push_fail_core_unavailable">Notifications are not available yet.</string>
     <string name="push_fail_internal">Notifications could not be set up. Try again.</string>
-    <string name="push_relay_lacks_provider">Your relay does not deliver through this choice. Hosts on other relays may still notify you.</string>
+    <string name="push_relay_lacks_provider">Your relay does not support this delivery method. Hosts on other relays can still notify you.</string>
     <string name="push_try_again">Try again</string>
 </resources>

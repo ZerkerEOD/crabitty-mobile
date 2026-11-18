@@ -80,12 +80,16 @@ fun AboutScreen(onBack: () -> Unit, onShowWelcome: () -> Unit) {
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.semantics { heading() },
             )
-            Text(stringResource(R.string.about_version, state.appVersion), style = MaterialTheme.typography.bodyMedium)
-            Text(
-                stringResource(R.string.about_core_version, state.coreVersion ?: stringResource(R.string.about_unavailable)),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            val versions = AboutViewModel.versionLines(state.appVersion, state.coreVersion)
+            versions.app?.let { Text(stringResource(R.string.about_version, it), style = MaterialTheme.typography.bodyMedium) }
+            val core = versions.core ?: if (versions.coreMissing) stringResource(R.string.about_unavailable) else null
+            core?.let {
+                Text(
+                    stringResource(R.string.about_core_version, it),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Text(Brand.CREDIT_LINE, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 16.dp))
             Text(
                 stringResource(R.string.about_licence, AboutViewModel.LICENCE),
