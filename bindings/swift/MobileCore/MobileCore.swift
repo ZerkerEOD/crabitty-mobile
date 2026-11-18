@@ -650,9 +650,11 @@ public protocol AgentsChannelProtocol: AnyObject, Sendable {
     func canDecide()  -> Bool
     
     /**
-     * Closes the channel.
+     * Closes the channel (idempotent). Named `close_channel` because the
+     * generated Kotlin object already has `close()` (`AutoCloseable`,
+     * which frees the native object).
      */
-    func close() 
+    func closeChannel() 
     
     /**
      * Answers a permission request; refused locally unless `can_decide`.
@@ -660,7 +662,8 @@ public protocol AgentsChannelProtocol: AnyObject, Sendable {
     func decide(id: String, allow: Bool) throws 
     
     /**
-     * Loads older entries.
+     * Loads older entries: `on_transcript` then delivers the older page
+     * first, in a callback of its own.
      */
     func loadMore(agentSession: String) 
     
@@ -764,11 +767,13 @@ open func canDecide() -> Bool  {
 }
     
     /**
-     * Closes the channel.
+     * Closes the channel (idempotent). Named `close_channel` because the
+     * generated Kotlin object already has `close()` (`AutoCloseable`,
+     * which frees the native object).
      */
-open func close()  {try! rustCall() {
+open func closeChannel()  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_agentschannel_close(
+    uniffi_hermitty_mobile_core_fn_method_agentschannel_close_channel(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 }
@@ -788,7 +793,8 @@ open func decide(id: String, allow: Bool)throws   {try rustCallWithError(FfiConv
 }
     
     /**
-     * Loads older entries.
+     * Loads older entries: `on_transcript` then delivers the older page
+     * first, in a callback of its own.
      */
 open func loadMore(agentSession: String)  {try! rustCall() {
         uniffiCallStatus in
@@ -934,7 +940,10 @@ public protocol AgentsEvents: AnyObject, Sendable {
     func onSessions(sessions: [AgentSession]) 
     
     /**
-     * Transcript entries of a subscribed session (`more`: older entries exist).
+     * Transcript entries of a subscribed session: only entries not
+     * delivered before, oldest first (append them); after `load_more`
+     * the older page comes first in a callback of its own (prepend it).
+     * `more`: older entries exist. Session ids are `<agent>:<id>`.
      */
     func onTranscript(agentSession: String, entries: [TranscriptEntry], more: Bool) 
     
@@ -949,7 +958,8 @@ public protocol AgentsEvents: AnyObject, Sendable {
     func onPermissionClosed(id: String, outcome: PermissionOutcome) 
     
     /**
-     * The answer to an operation (`decide`, `prompt`).
+     * The answer to an operation: `op` is exactly `"decide"` or
+     * `"prompt"`; `message` is the core's own text.
      */
     func onResult(op: String, ok: Bool, message: String) 
     
@@ -1028,7 +1038,10 @@ open func onSessions(sessions: [AgentSession])  {try! rustCall() {
 }
     
     /**
-     * Transcript entries of a subscribed session (`more`: older entries exist).
+     * Transcript entries of a subscribed session: only entries not
+     * delivered before, oldest first (append them); after `load_more`
+     * the older page comes first in a callback of its own (prepend it).
+     * `more`: older entries exist. Session ids are `<agent>:<id>`.
      */
 open func onTranscript(agentSession: String, entries: [TranscriptEntry], more: Bool)  {try! rustCall() {
         uniffiCallStatus in
@@ -1067,7 +1080,8 @@ open func onPermissionClosed(id: String, outcome: PermissionOutcome)  {try! rust
 }
     
     /**
-     * The answer to an operation (`decide`, `prompt`).
+     * The answer to an operation: `op` is exactly `"decide"` or
+     * `"prompt"`; `message` is the core's own text.
      */
 open func onResult(op: String, ok: Bool, message: String)  {try! rustCall() {
         uniffiCallStatus in
@@ -1700,7 +1714,11 @@ public protocol MobileCoreProtocol: AnyObject, Sendable {
     func agents(host: String, events: AgentsEvents) async throws  -> AgentsChannel
     
     /**
-     * Attaches to a session (5.5).
+     * Attaches to a session (5.5). Idempotent: an attach of a session
+     * that is attached or attaching completes with that same
+     * `TerminalSession` (the core re-attaches by itself after the
+     * background, 12.3); after `TerminalSession::detach` a new attach
+     * makes a new attachment.
      */
     func attach(host: String, options: AttachOptions, events: TerminalEvents) async throws  -> TerminalSession
     
@@ -1793,6 +1811,19 @@ public protocol MobileCoreProtocol: AnyObject, Sendable {
      * Notifications off: unregisters everywhere (8.2 item 5).
      */
     func pushUnregister() async throws 
+    
+    /**
+     * The VAPID public key (base64url, 65 bytes) of the relay `host`'s
+     * watch names, once registration reached it (8.4: the shell passes it
+     * to a UnifiedPush distributor that supports VAPID).
+     */
+    func pushVapidKey(host: String)  -> String?
+    
+    /**
+     * The configured relay's providers and VAPID key (18.5); `Invalid`
+     * when no relay is set, `Unreachable` when it does not answer.
+     */
+    func relayPushInfo() async throws  -> RelayPushInfo
     
     /**
      * Renews tickets that expire within 12 h (7.4).
@@ -1967,7 +1998,11 @@ open func agents(host: String, events: AgentsEvents)async throws  -> AgentsChann
 }
     
     /**
-     * Attaches to a session (5.5).
+     * Attaches to a session (5.5). Idempotent: an attach of a session
+     * that is attached or attaching completes with that same
+     * `TerminalSession` (the core re-attaches by itself after the
+     * background, 12.3); after `TerminalSession::detach` a new attach
+     * makes a new attachment.
      */
 open func attach(host: String, options: AttachOptions, events: TerminalEvents)async throws  -> TerminalSession  {
     return
@@ -2251,6 +2286,41 @@ open func pushUnregister()async throws   {
             completeFunc: ffi_hermitty_mobile_core_rust_future_complete_void,
             freeFunc: ffi_hermitty_mobile_core_rust_future_free_void,
             liftFunc: { $0 },
+            errorHandler: FfiConverterTypeCoreError_lift
+        )
+}
+    
+    /**
+     * The VAPID public key (base64url, 65 bytes) of the relay `host`'s
+     * watch names, once registration reached it (8.4: the shell passes it
+     * to a UnifiedPush distributor that supports VAPID).
+     */
+open func pushVapidKey(host: String) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_hermitty_mobile_core_fn_method_mobilecore_push_vapid_key(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(host),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The configured relay's providers and VAPID key (18.5); `Invalid`
+     * when no relay is set, `Unreachable` when it does not answer.
+     */
+open func relayPushInfo()async throws  -> RelayPushInfo  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_hermitty_mobile_core_fn_method_mobilecore_relay_push_info(
+                        self.uniffiCloneHandle()
+                )
+            },
+            pollFunc: ffi_hermitty_mobile_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_hermitty_mobile_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_hermitty_mobile_core_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterTypeRelayPushInfo_lift,
             errorHandler: FfiConverterTypeCoreError_lift
         )
 }
@@ -3707,12 +3777,17 @@ public protocol TerminalEvents: AnyObject, Sendable {
     func onCursor(rect: Rect) 
     
     /**
-     * The selection changed (handles to draw).
+     * The selection changed (handles to draw): `start` is the left edge
+     * and top of the first selected cell, `end` the right edge and bottom
+     * of the last one, in surface pixels; `None` when cleared.
      */
     func onSelection(selection: SelectionInfo?) 
     
     /**
-     * An OSC 52 write waits for the user (policy Ask).
+     * A program wrote the clipboard (OSC 52) under the policy Ask
+     * (`request.allowed` false: ask, then `allow_clipboard`) or Allow
+     * (`request.allowed` true: write at once, answer nothing); never under
+     * Never.
      */
     func onClipboard(request: ClipboardRequest) 
     
@@ -3843,7 +3918,9 @@ open func onCursor(rect: Rect)  {try! rustCall() {
 }
     
     /**
-     * The selection changed (handles to draw).
+     * The selection changed (handles to draw): `start` is the left edge
+     * and top of the first selected cell, `end` the right edge and bottom
+     * of the last one, in surface pixels; `None` when cleared.
      */
 open func onSelection(selection: SelectionInfo?)  {try! rustCall() {
         uniffiCallStatus in
@@ -3855,7 +3932,10 @@ open func onSelection(selection: SelectionInfo?)  {try! rustCall() {
 }
     
     /**
-     * An OSC 52 write waits for the user (policy Ask).
+     * A program wrote the clipboard (OSC 52) under the policy Ask
+     * (`request.allowed` false: ask, then `allow_clipboard`) or Allow
+     * (`request.allowed` true: write at once, answer nothing); never under
+     * Never.
      */
 open func onClipboard(request: ClipboardRequest)  {try! rustCall() {
         uniffiCallStatus in
@@ -4217,7 +4297,8 @@ public func FfiConverterTypeTerminalEvents_lower(_ value: TerminalEvents) -> UIn
 public protocol TerminalSessionProtocol: AnyObject, Sendable {
     
     /**
-     * The answer to `on_clipboard`.
+     * The answer to an `on_clipboard` request whose `allowed` was false
+     * (policy Ask); not needed when `allowed` was true.
      */
     func allowClipboard(allow: Bool) 
     
@@ -4237,7 +4318,11 @@ public protocol TerminalSessionProtocol: AnyObject, Sendable {
     func clearSelection() 
     
     /**
-     * Marked text; empty ends composition.
+     * Marked text; empty ends composition. `cursor` counts Unicode
+     * scalar values (Rust `char`s; not UTF-16 units) into `preedit`. A
+     * shell ending a composition (`finishComposingText`, `unmarkText`)
+     * first commits the text through `text`, then calls this with an
+     * empty `preedit`.
      */
     func compose(preedit: String, cursor: UInt32) 
     
@@ -4297,7 +4382,9 @@ public protocol TerminalSessionProtocol: AnyObject, Sendable {
     func nextPane(forward: Bool) 
     
     /**
-     * Opens the agents channel over this attachment.
+     * Opens the agents channel over this attachment (on its connection,
+     * after the attach; `MobileCore::agents` uses a connection of its
+     * own without an attachment).
      */
     func openAgents(events: AgentsEvents) throws  -> AgentsChannel
     
@@ -4429,7 +4516,8 @@ open class TerminalSession: TerminalSessionProtocol, @unchecked Sendable {
 
     
     /**
-     * The answer to `on_clipboard`.
+     * The answer to an `on_clipboard` request whose `allowed` was false
+     * (policy Ask); not needed when `allowed` was true.
      */
 open func allowClipboard(allow: Bool)  {try! rustCall() {
         uniffiCallStatus in
@@ -4477,7 +4565,11 @@ open func clearSelection()  {try! rustCall() {
 }
     
     /**
-     * Marked text; empty ends composition.
+     * Marked text; empty ends composition. `cursor` counts Unicode
+     * scalar values (Rust `char`s; not UTF-16 units) into `preedit`. A
+     * shell ending a composition (`finishComposingText`, `unmarkText`)
+     * first commits the text through `text`, then calls this with an
+     * empty `preedit`.
      */
 open func compose(preedit: String, cursor: UInt32)  {try! rustCall() {
         uniffiCallStatus in
@@ -4623,7 +4715,9 @@ open func nextPane(forward: Bool)  {try! rustCall() {
 }
     
     /**
-     * Opens the agents channel over this attachment.
+     * Opens the agents channel over this attachment (on its connection,
+     * after the attach; `MobileCore::agents` uses a connection of its
+     * own without an attachment).
      */
 open func openAgents(events: AgentsEvents)throws  -> AgentsChannel  {
     return try  FfiConverterTypeAgentsChannel_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
@@ -5201,21 +5295,33 @@ public func FfiConverterTypeBrandInfo_lower(_ value: BrandInfo) -> RustBuffer {
 
 
 /**
- * An OSC 52 clipboard write waiting for the user (policy Ask).
+ * An OSC 52 clipboard write by a program (5.5), under the policies Ask
+ * and Allow (only the shell can write the platform clipboard). With
+ * `allowed` false (Ask) the shell asks the user and answers with
+ * `TerminalSession::allow_clipboard`, one request at a time; with
+ * `allowed` true (Allow) it writes the text at once and answers nothing.
  */
 public struct ClipboardRequest: Equatable, Hashable {
     /**
      * The text.
      */
     public var text: String
+    /**
+     * The policy is Allow: write without asking.
+     */
+    public var allowed: Bool
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
     public init(
         /**
          * The text.
-         */text: String) {
+         */text: String, 
+        /**
+         * The policy is Allow: write without asking.
+         */allowed: Bool) {
         self.text = text
+        self.allowed = allowed
     }
 
     
@@ -5234,12 +5340,14 @@ public struct FfiConverterTypeClipboardRequest: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ClipboardRequest {
         return
             try ClipboardRequest(
-                text: FfiConverterString.read(from: &buf)
+                text: FfiConverterString.read(from: &buf), 
+                allowed: FfiConverterBool.read(from: &buf)
         )
     }
 
     public static func write(_ value: ClipboardRequest, into buf: inout [UInt8]) {
         FfiConverterString.write(value.text, into: &buf)
+        FfiConverterBool.write(value.allowed, into: &buf)
     }
 }
 
@@ -6715,6 +6823,83 @@ public func FfiConverterTypeRect_lower(_ value: Rect) -> RustBuffer {
 
 
 /**
+ * The relay's push information (18.5: `GET /v1/push/providers` and
+ * `GET /v1/push/vapid` at the configured relay), so the shells never
+ * fetch it themselves.
+ */
+public struct RelayPushInfo: Equatable, Hashable {
+    /**
+     * The providers the relay has enabled (`apns`, `fcm`, `webpush`,
+     * ...); `None` when the relay predates the route (it may still accept
+     * a registration).
+     */
+    public var providers: [String]?
+    /**
+     * The relay's VAPID public key (base64url of 65 bytes), when it has
+     * one.
+     */
+    public var vapidKey: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * The providers the relay has enabled (`apns`, `fcm`, `webpush`,
+         * ...); `None` when the relay predates the route (it may still accept
+         * a registration).
+         */providers: [String]?, 
+        /**
+         * The relay's VAPID public key (base64url of 65 bytes), when it has
+         * one.
+         */vapidKey: String?) {
+        self.providers = providers
+        self.vapidKey = vapidKey
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension RelayPushInfo: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeRelayPushInfo: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> RelayPushInfo {
+        return
+            try RelayPushInfo(
+                providers: FfiConverterOptionSequenceString.read(from: &buf), 
+                vapidKey: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: RelayPushInfo, into buf: inout [UInt8]) {
+        FfiConverterOptionSequenceString.write(value.providers, into: &buf)
+        FfiConverterOptionString.write(value.vapidKey, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRelayPushInfo_lift(_ buf: RustBuffer) throws -> RelayPushInfo {
+    return try FfiConverterTypeRelayPushInfo.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRelayPushInfo_lower(_ value: RelayPushInfo) -> RustBuffer {
+    return FfiConverterTypeRelayPushInfo.lower(value)
+}
+
+
+/**
  * What `renew_tickets` did (7.4).
  */
 public struct RenewReport: Equatable, Hashable {
@@ -7170,6 +7355,11 @@ public struct Settings: Equatable, Hashable {
      * This device's name.
      */
     public var deviceName: String
+    /**
+     * "Read new output" (14.4): the shell has the screen reader announce
+     * new output (`TerminalSession::visible_text`); off by default.
+     */
+    public var readNewOutput: Bool
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -7215,7 +7405,11 @@ public struct Settings: Equatable, Hashable {
          */pushEnabled: Bool, 
         /**
          * This device's name.
-         */deviceName: String) {
+         */deviceName: String, 
+        /**
+         * "Read new output" (14.4): the shell has the screen reader announce
+         * new output (`TerminalSession::visible_text`); off by default.
+         */readNewOutput: Bool) {
         self.relayUrlRedacted = relayUrlRedacted
         self.syncUrlRedacted = syncUrlRedacted
         self.theme = theme
@@ -7230,6 +7424,7 @@ public struct Settings: Equatable, Hashable {
         self.osc52 = osc52
         self.pushEnabled = pushEnabled
         self.deviceName = deviceName
+        self.readNewOutput = readNewOutput
     }
 
     
@@ -7261,7 +7456,8 @@ public struct FfiConverterTypeSettings: FfiConverterRustBuffer {
                 clipboardClear: FfiConverterBool.read(from: &buf), 
                 osc52: FfiConverterTypeOsc52Policy.read(from: &buf), 
                 pushEnabled: FfiConverterBool.read(from: &buf), 
-                deviceName: FfiConverterString.read(from: &buf)
+                deviceName: FfiConverterString.read(from: &buf), 
+                readNewOutput: FfiConverterBool.read(from: &buf)
         )
     }
 
@@ -7280,6 +7476,7 @@ public struct FfiConverterTypeSettings: FfiConverterRustBuffer {
         FfiConverterTypeOsc52Policy.write(value.osc52, into: &buf)
         FfiConverterBool.write(value.pushEnabled, into: &buf)
         FfiConverterString.write(value.deviceName, into: &buf)
+        FfiConverterBool.write(value.readNewOutput, into: &buf)
     }
 }
 
@@ -8059,7 +8256,7 @@ enum CoreError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
     case Invalid(
         /**
          * What was wrong.
-         */message: String
+         */detail: String
     )
     /**
      * Network, DNS or a timeout.
@@ -8067,7 +8264,7 @@ enum CoreError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
     case Unreachable(
         /**
          * What failed.
-         */message: String
+         */detail: String
     )
     /**
      * The daemon or a service refused (fixed texts, 8.2).
@@ -8075,7 +8272,7 @@ enum CoreError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
     case Refused(
         /**
          * Why.
-         */message: String
+         */detail: String
     )
     /**
      * The pinned key did not match (6.5).
@@ -8091,7 +8288,7 @@ enum CoreError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
     case Expired(
         /**
          * What expired.
-         */message: String
+         */detail: String
     )
     /**
      * Already paired with another key.
@@ -8099,7 +8296,7 @@ enum CoreError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
     case Exists(
         /**
          * Details.
-         */message: String
+         */detail: String
     )
     /**
      * A limit was reached.
@@ -8107,7 +8304,7 @@ enum CoreError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
     case Limited(
         /**
          * Which.
-         */message: String
+         */detail: String
     )
     /**
      * An input or intent on a read-only attachment.
@@ -8127,7 +8324,7 @@ enum CoreError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
     case Platform(
         /**
          * What failed.
-         */message: String
+         */detail: String
     )
     /**
      * A state file is damaged or unwritable.
@@ -8135,7 +8332,7 @@ enum CoreError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
     case Storage(
         /**
          * Which and why.
-         */message: String
+         */detail: String
     )
     /**
      * W0 stubs only: the owning package has not filled this in yet.
@@ -8147,7 +8344,7 @@ enum CoreError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
     case Internal(
         /**
          * Details.
-         */message: String
+         */detail: String
     )
 
     
@@ -8179,39 +8376,39 @@ public struct FfiConverterTypeCoreError: FfiConverterRustBuffer {
 
         
         case 1: return .Invalid(
-            message: try FfiConverterString.read(from: &buf)
+            detail: try FfiConverterString.read(from: &buf)
             )
         case 2: return .Unreachable(
-            message: try FfiConverterString.read(from: &buf)
+            detail: try FfiConverterString.read(from: &buf)
             )
         case 3: return .Refused(
-            message: try FfiConverterString.read(from: &buf)
+            detail: try FfiConverterString.read(from: &buf)
             )
         case 4: return .KeyChanged(
             host: try FfiConverterString.read(from: &buf)
             )
         case 5: return .Expired(
-            message: try FfiConverterString.read(from: &buf)
+            detail: try FfiConverterString.read(from: &buf)
             )
         case 6: return .Exists(
-            message: try FfiConverterString.read(from: &buf)
+            detail: try FfiConverterString.read(from: &buf)
             )
         case 7: return .Limited(
-            message: try FfiConverterString.read(from: &buf)
+            detail: try FfiConverterString.read(from: &buf)
             )
         case 8: return .ReadOnly
         case 9: return .NotPaired(
             host: try FfiConverterString.read(from: &buf)
             )
         case 10: return .Platform(
-            message: try FfiConverterString.read(from: &buf)
+            detail: try FfiConverterString.read(from: &buf)
             )
         case 11: return .Storage(
-            message: try FfiConverterString.read(from: &buf)
+            detail: try FfiConverterString.read(from: &buf)
             )
         case 12: return .NotImplemented
         case 13: return .Internal(
-            message: try FfiConverterString.read(from: &buf)
+            detail: try FfiConverterString.read(from: &buf)
             )
 
          default: throw UniffiInternalError.unexpectedEnumCase
@@ -8225,19 +8422,19 @@ public struct FfiConverterTypeCoreError: FfiConverterRustBuffer {
 
         
         
-        case let .Invalid(message):
+        case let .Invalid(detail):
             writeInt(&buf, Int32(1))
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(detail, into: &buf)
             
         
-        case let .Unreachable(message):
+        case let .Unreachable(detail):
             writeInt(&buf, Int32(2))
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(detail, into: &buf)
             
         
-        case let .Refused(message):
+        case let .Refused(detail):
             writeInt(&buf, Int32(3))
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(detail, into: &buf)
             
         
         case let .KeyChanged(host):
@@ -8245,19 +8442,19 @@ public struct FfiConverterTypeCoreError: FfiConverterRustBuffer {
             FfiConverterString.write(host, into: &buf)
             
         
-        case let .Expired(message):
+        case let .Expired(detail):
             writeInt(&buf, Int32(5))
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(detail, into: &buf)
             
         
-        case let .Exists(message):
+        case let .Exists(detail):
             writeInt(&buf, Int32(6))
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(detail, into: &buf)
             
         
-        case let .Limited(message):
+        case let .Limited(detail):
             writeInt(&buf, Int32(7))
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(detail, into: &buf)
             
         
         case .ReadOnly:
@@ -8269,23 +8466,23 @@ public struct FfiConverterTypeCoreError: FfiConverterRustBuffer {
             FfiConverterString.write(host, into: &buf)
             
         
-        case let .Platform(message):
+        case let .Platform(detail):
             writeInt(&buf, Int32(10))
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(detail, into: &buf)
             
         
-        case let .Storage(message):
+        case let .Storage(detail):
             writeInt(&buf, Int32(11))
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(detail, into: &buf)
             
         
         case .NotImplemented:
             writeInt(&buf, Int32(12))
         
         
-        case let .Internal(message):
+        case let .Internal(detail):
             writeInt(&buf, Int32(13))
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(detail, into: &buf)
             
         }
     }
@@ -9713,7 +9910,7 @@ enum PlatformError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError 
     case Unavailable(
         /**
          * Details.
-         */message: String
+         */detail: String
     )
     /**
      * The user cancelled.
@@ -9725,7 +9922,7 @@ enum PlatformError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError 
     case Denied(
         /**
          * Details.
-         */message: String
+         */detail: String
     )
     /**
      * Anything else.
@@ -9733,7 +9930,7 @@ enum PlatformError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError 
     case Failed(
         /**
          * Details.
-         */message: String
+         */detail: String
     )
 
     
@@ -9765,14 +9962,14 @@ public struct FfiConverterTypePlatformError: FfiConverterRustBuffer {
 
         
         case 1: return .Unavailable(
-            message: try FfiConverterString.read(from: &buf)
+            detail: try FfiConverterString.read(from: &buf)
             )
         case 2: return .Cancelled
         case 3: return .Denied(
-            message: try FfiConverterString.read(from: &buf)
+            detail: try FfiConverterString.read(from: &buf)
             )
         case 4: return .Failed(
-            message: try FfiConverterString.read(from: &buf)
+            detail: try FfiConverterString.read(from: &buf)
             )
 
          default: throw UniffiInternalError.unexpectedEnumCase
@@ -9786,23 +9983,23 @@ public struct FfiConverterTypePlatformError: FfiConverterRustBuffer {
 
         
         
-        case let .Unavailable(message):
+        case let .Unavailable(detail):
             writeInt(&buf, Int32(1))
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(detail, into: &buf)
             
         
         case .Cancelled:
             writeInt(&buf, Int32(2))
         
         
-        case let .Denied(message):
+        case let .Denied(detail):
             writeInt(&buf, Int32(3))
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(detail, into: &buf)
             
         
-        case let .Failed(message):
+        case let .Failed(detail):
             writeInt(&buf, Int32(4))
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterString.write(detail, into: &buf)
             
         }
     }
@@ -10706,6 +10903,30 @@ fileprivate struct FfiConverterOptionTypeDeviceRole: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionSequenceString: FfiConverterRustBuffer {
+    typealias SwiftType = [String]?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterSequenceString.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterSequenceString.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
     typealias SwiftType = [String]
 
@@ -11145,7 +11366,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_agents() != 9274) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_attach() != 10958) {
+    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_attach() != 49745) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_device_fingerprint() != 43067) {
@@ -11202,6 +11423,12 @@ private let initializationResult: InitializationResult = {
     if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_push_unregister() != 45417) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_push_vapid_key() != 29389) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_relay_push_info() != 33308) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_renew_tickets() != 33957) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -11253,13 +11480,13 @@ private let initializationResult: InitializationResult = {
     if (uniffi_hermitty_mobile_core_checksum_method_agentschannel_can_decide() != 7614) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_agentschannel_close() != 45750) {
+    if (uniffi_hermitty_mobile_core_checksum_method_agentschannel_close_channel() != 59849) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hermitty_mobile_core_checksum_method_agentschannel_decide() != 43658) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_agentschannel_load_more() != 24908) {
+    if (uniffi_hermitty_mobile_core_checksum_method_agentschannel_load_more() != 41333) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hermitty_mobile_core_checksum_method_agentschannel_pending() != 14038) {
@@ -11295,7 +11522,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_hermitty_mobile_core_checksum_method_rendersurface_vsync() != 1848) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_allow_clipboard() != 21592) {
+    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_allow_clipboard() != 59989) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_answer_prompt() != 56700) {
@@ -11307,7 +11534,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_clear_selection() != 26773) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_compose() != 27815) {
+    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_compose() != 11213) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_delete_backward() != 20475) {
@@ -11343,7 +11570,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_next_pane() != 23080) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_open_agents() != 38412) {
+    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_open_agents() != 57896) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_paste() != 65146) {
@@ -11391,7 +11618,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_hermitty_mobile_core_checksum_method_agentsevents_on_sessions() != 3665) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_agentsevents_on_transcript() != 44216) {
+    if (uniffi_hermitty_mobile_core_checksum_method_agentsevents_on_transcript() != 9116) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hermitty_mobile_core_checksum_method_agentsevents_on_permission() != 55793) {
@@ -11400,7 +11627,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_hermitty_mobile_core_checksum_method_agentsevents_on_permission_closed() != 25227) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_agentsevents_on_result() != 52972) {
+    if (uniffi_hermitty_mobile_core_checksum_method_agentsevents_on_result() != 16803) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hermitty_mobile_core_checksum_method_agentsevents_on_closed() != 27626) {
@@ -11460,10 +11687,10 @@ private let initializationResult: InitializationResult = {
     if (uniffi_hermitty_mobile_core_checksum_method_terminalevents_on_cursor() != 36734) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalevents_on_selection() != 55347) {
+    if (uniffi_hermitty_mobile_core_checksum_method_terminalevents_on_selection() != 34576) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalevents_on_clipboard() != 35041) {
+    if (uniffi_hermitty_mobile_core_checksum_method_terminalevents_on_clipboard() != 11200) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_hermitty_mobile_core_checksum_method_terminalevents_on_prompt() != 53999) {

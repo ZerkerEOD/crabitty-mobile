@@ -1002,6 +1002,10 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_hermitty_mobile_core_checksum_method_mobilecore_push_unregister(
     ): Int
+    external fun uniffi_hermitty_mobile_core_checksum_method_mobilecore_push_vapid_key(
+    ): Int
+    external fun uniffi_hermitty_mobile_core_checksum_method_mobilecore_relay_push_info(
+    ): Int
     external fun uniffi_hermitty_mobile_core_checksum_method_mobilecore_renew_tickets(
     ): Int
     external fun uniffi_hermitty_mobile_core_checksum_method_mobilecore_sessions(
@@ -1036,7 +1040,7 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_hermitty_mobile_core_checksum_method_agentschannel_can_decide(
     ): Int
-    external fun uniffi_hermitty_mobile_core_checksum_method_agentschannel_close(
+    external fun uniffi_hermitty_mobile_core_checksum_method_agentschannel_close_channel(
     ): Int
     external fun uniffi_hermitty_mobile_core_checksum_method_agentschannel_decide(
     ): Int
@@ -1261,6 +1265,10 @@ internal object UniffiLib {
     ): Long
     external fun uniffi_hermitty_mobile_core_fn_method_mobilecore_push_unregister(`ptr`: Long,
     ): Long
+    external fun uniffi_hermitty_mobile_core_fn_method_mobilecore_push_vapid_key(`ptr`: Long,`host`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_hermitty_mobile_core_fn_method_mobilecore_relay_push_info(`ptr`: Long,
+    ): Long
     external fun uniffi_hermitty_mobile_core_fn_method_mobilecore_renew_tickets(`ptr`: Long,
     ): Long
     external fun uniffi_hermitty_mobile_core_fn_method_mobilecore_sessions(`ptr`: Long,`host`: RustBuffer.ByValue,
@@ -1299,7 +1307,7 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_hermitty_mobile_core_fn_method_agentschannel_can_decide(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Byte
-    external fun uniffi_hermitty_mobile_core_fn_method_agentschannel_close(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    external fun uniffi_hermitty_mobile_core_fn_method_agentschannel_close_channel(`ptr`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_hermitty_mobile_core_fn_method_agentschannel_decide(`ptr`: Long,`id`: RustBuffer.ByValue,`allow`: Byte,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
@@ -1640,7 +1648,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_hermitty_mobile_core_checksum_method_mobilecore_agents() and 0xFFFF) != 9274) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_hermitty_mobile_core_checksum_method_mobilecore_attach() and 0xFFFF) != 10958) {
+    if ((lib.uniffi_hermitty_mobile_core_checksum_method_mobilecore_attach() and 0xFFFF) != 49745) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_hermitty_mobile_core_checksum_method_mobilecore_device_fingerprint() and 0xFFFF) != 43067) {
@@ -1697,6 +1705,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_hermitty_mobile_core_checksum_method_mobilecore_push_unregister() and 0xFFFF) != 45417) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_hermitty_mobile_core_checksum_method_mobilecore_push_vapid_key() and 0xFFFF) != 29389) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_hermitty_mobile_core_checksum_method_mobilecore_relay_push_info() and 0xFFFF) != 33308) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_hermitty_mobile_core_checksum_method_mobilecore_renew_tickets() and 0xFFFF) != 33957) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1748,13 +1762,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_hermitty_mobile_core_checksum_method_agentschannel_can_decide() and 0xFFFF) != 7614) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_hermitty_mobile_core_checksum_method_agentschannel_close() and 0xFFFF) != 45750) {
+    if ((lib.uniffi_hermitty_mobile_core_checksum_method_agentschannel_close_channel() and 0xFFFF) != 59849) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_hermitty_mobile_core_checksum_method_agentschannel_decide() and 0xFFFF) != 43658) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_hermitty_mobile_core_checksum_method_agentschannel_load_more() and 0xFFFF) != 24908) {
+    if ((lib.uniffi_hermitty_mobile_core_checksum_method_agentschannel_load_more() and 0xFFFF) != 41333) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_hermitty_mobile_core_checksum_method_agentschannel_pending() and 0xFFFF) != 14038) {
@@ -1790,7 +1804,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_hermitty_mobile_core_checksum_method_rendersurface_vsync() and 0xFFFF) != 1848) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_hermitty_mobile_core_checksum_method_terminalsession_allow_clipboard() and 0xFFFF) != 21592) {
+    if ((lib.uniffi_hermitty_mobile_core_checksum_method_terminalsession_allow_clipboard() and 0xFFFF) != 59989) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_hermitty_mobile_core_checksum_method_terminalsession_answer_prompt() and 0xFFFF) != 56700) {
@@ -1802,7 +1816,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_hermitty_mobile_core_checksum_method_terminalsession_clear_selection() and 0xFFFF) != 26773) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_hermitty_mobile_core_checksum_method_terminalsession_compose() and 0xFFFF) != 27815) {
+    if ((lib.uniffi_hermitty_mobile_core_checksum_method_terminalsession_compose() and 0xFFFF) != 11213) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_hermitty_mobile_core_checksum_method_terminalsession_delete_backward() and 0xFFFF) != 20475) {
@@ -1838,7 +1852,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_hermitty_mobile_core_checksum_method_terminalsession_next_pane() and 0xFFFF) != 23080) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_hermitty_mobile_core_checksum_method_terminalsession_open_agents() and 0xFFFF) != 38412) {
+    if ((lib.uniffi_hermitty_mobile_core_checksum_method_terminalsession_open_agents() and 0xFFFF) != 57896) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_hermitty_mobile_core_checksum_method_terminalsession_paste() and 0xFFFF) != 65146) {
@@ -1886,7 +1900,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_hermitty_mobile_core_checksum_method_agentsevents_on_sessions() and 0xFFFF) != 3665) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_hermitty_mobile_core_checksum_method_agentsevents_on_transcript() and 0xFFFF) != 44216) {
+    if ((lib.uniffi_hermitty_mobile_core_checksum_method_agentsevents_on_transcript() and 0xFFFF) != 9116) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_hermitty_mobile_core_checksum_method_agentsevents_on_permission() and 0xFFFF) != 55793) {
@@ -1895,7 +1909,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_hermitty_mobile_core_checksum_method_agentsevents_on_permission_closed() and 0xFFFF) != 25227) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_hermitty_mobile_core_checksum_method_agentsevents_on_result() and 0xFFFF) != 52972) {
+    if ((lib.uniffi_hermitty_mobile_core_checksum_method_agentsevents_on_result() and 0xFFFF) != 16803) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_hermitty_mobile_core_checksum_method_agentsevents_on_closed() and 0xFFFF) != 27626) {
@@ -1955,10 +1969,10 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_hermitty_mobile_core_checksum_method_terminalevents_on_cursor() and 0xFFFF) != 36734) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_hermitty_mobile_core_checksum_method_terminalevents_on_selection() and 0xFFFF) != 55347) {
+    if ((lib.uniffi_hermitty_mobile_core_checksum_method_terminalevents_on_selection() and 0xFFFF) != 34576) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_hermitty_mobile_core_checksum_method_terminalevents_on_clipboard() and 0xFFFF) != 35041) {
+    if ((lib.uniffi_hermitty_mobile_core_checksum_method_terminalevents_on_clipboard() and 0xFFFF) != 11200) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_hermitty_mobile_core_checksum_method_terminalevents_on_prompt() and 0xFFFF) != 53999) {
@@ -2533,9 +2547,11 @@ public interface AgentsChannelInterface {
     fun `canDecide`(): kotlin.Boolean
     
     /**
-     * Closes the channel.
+     * Closes the channel (idempotent). Named `close_channel` because the
+     * generated Kotlin object already has `close()` (`AutoCloseable`,
+     * which frees the native object).
      */
-    fun `close`()
+    fun `closeChannel`()
     
     /**
      * Answers a permission request; refused locally unless `can_decide`.
@@ -2543,7 +2559,8 @@ public interface AgentsChannelInterface {
     fun `decide`(`id`: kotlin.String, `allow`: kotlin.Boolean)
     
     /**
-     * Loads older entries.
+     * Loads older entries: `on_transcript` then delivers the older page
+     * first, in a callback of its own.
      */
     fun `loadMore`(`agentSession`: kotlin.String)
     
@@ -2702,12 +2719,14 @@ open class AgentsChannel: Disposable, AutoCloseable, AgentsChannelInterface
 
     
     /**
-     * Closes the channel.
-     */override fun `close`()
+     * Closes the channel (idempotent). Named `close_channel` because the
+     * generated Kotlin object already has `close()` (`AutoCloseable`,
+     * which frees the native object).
+     */override fun `closeChannel`()
         = 
     callWithHandle {
     uniffiRustCall() { _status ->
-    UniffiLib.uniffi_hermitty_mobile_core_fn_method_agentschannel_close(
+    UniffiLib.uniffi_hermitty_mobile_core_fn_method_agentschannel_close_channel(
         it,
         _status)
 }
@@ -2735,7 +2754,8 @@ open class AgentsChannel: Disposable, AutoCloseable, AgentsChannelInterface
 
     
     /**
-     * Loads older entries.
+     * Loads older entries: `on_transcript` then delivers the older page
+     * first, in a callback of its own.
      */override fun `loadMore`(`agentSession`: kotlin.String)
         = 
     callWithHandle {
@@ -2993,7 +3013,10 @@ public interface AgentsEvents {
     fun `onSessions`(`sessions`: List<AgentSession>)
     
     /**
-     * Transcript entries of a subscribed session (`more`: older entries exist).
+     * Transcript entries of a subscribed session: only entries not
+     * delivered before, oldest first (append them); after `load_more`
+     * the older page comes first in a callback of its own (prepend it).
+     * `more`: older entries exist. Session ids are `<agent>:<id>`.
      */
     fun `onTranscript`(`agentSession`: kotlin.String, `entries`: List<TranscriptEntry>, `more`: kotlin.Boolean)
     
@@ -3008,7 +3031,8 @@ public interface AgentsEvents {
     fun `onPermissionClosed`(`id`: kotlin.String, `outcome`: PermissionOutcome)
     
     /**
-     * The answer to an operation (`decide`, `prompt`).
+     * The answer to an operation: `op` is exactly `"decide"` or
+     * `"prompt"`; `message` is the core's own text.
      */
     fun `onResult`(`op`: kotlin.String, `ok`: kotlin.Boolean, `message`: kotlin.String)
     
@@ -3142,7 +3166,10 @@ open class AgentsEventsImpl: Disposable, AutoCloseable, AgentsEvents
 
     
     /**
-     * Transcript entries of a subscribed session (`more`: older entries exist).
+     * Transcript entries of a subscribed session: only entries not
+     * delivered before, oldest first (append them); after `load_more`
+     * the older page comes first in a callback of its own (prepend it).
+     * `more`: older entries exist. Session ids are `<agent>:<id>`.
      */override fun `onTranscript`(`agentSession`: kotlin.String, `entries`: List<TranscriptEntry>, `more`: kotlin.Boolean)
         = 
     callWithHandle {
@@ -3193,7 +3220,8 @@ open class AgentsEventsImpl: Disposable, AutoCloseable, AgentsEvents
 
     
     /**
-     * The answer to an operation (`decide`, `prompt`).
+     * The answer to an operation: `op` is exactly `"decide"` or
+     * `"prompt"`; `message` is the core's own text.
      */override fun `onResult`(`op`: kotlin.String, `ok`: kotlin.Boolean, `message`: kotlin.String)
         = 
     callWithHandle {
@@ -3923,7 +3951,11 @@ public interface MobileCoreInterface {
     suspend fun `agents`(`host`: kotlin.String, `events`: AgentsEvents): AgentsChannel
     
     /**
-     * Attaches to a session (5.5).
+     * Attaches to a session (5.5). Idempotent: an attach of a session
+     * that is attached or attaching completes with that same
+     * `TerminalSession` (the core re-attaches by itself after the
+     * background, 12.3); after `TerminalSession::detach` a new attach
+     * makes a new attachment.
      */
     suspend fun `attach`(`host`: kotlin.String, `options`: AttachOptions, `events`: TerminalEvents): TerminalSession
     
@@ -4016,6 +4048,19 @@ public interface MobileCoreInterface {
      * Notifications off: unregisters everywhere (8.2 item 5).
      */
     suspend fun `pushUnregister`()
+    
+    /**
+     * The VAPID public key (base64url, 65 bytes) of the relay `host`'s
+     * watch names, once registration reached it (8.4: the shell passes it
+     * to a UnifiedPush distributor that supports VAPID).
+     */
+    fun `pushVapidKey`(`host`: kotlin.String): kotlin.String?
+    
+    /**
+     * The configured relay's providers and VAPID key (18.5); `Invalid`
+     * when no relay is set, `Unreachable` when it does not answer.
+     */
+    suspend fun `relayPushInfo`(): RelayPushInfo
     
     /**
      * Renews tickets that expire within 12 h (7.4).
@@ -4248,7 +4293,11 @@ open class MobileCore: Disposable, AutoCloseable, MobileCoreInterface
 
     
     /**
-     * Attaches to a session (5.5).
+     * Attaches to a session (5.5). Idempotent: an attach of a session
+     * that is attached or attaching completes with that same
+     * `TerminalSession` (the core re-attaches by itself after the
+     * background, 12.3); after `TerminalSession::detach` a new attach
+     * makes a new attachment.
      */
     @Throws(CoreException::class)
     @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
@@ -4632,6 +4681,50 @@ open class MobileCore: Disposable, AutoCloseable, MobileCoreInterface
         // lift function
         { },
         
+        // Error FFI converter
+        CoreException.ErrorHandler,
+    )
+    }
+
+    
+    /**
+     * The VAPID public key (base64url, 65 bytes) of the relay `host`'s
+     * watch names, once registration reached it (8.4: the shell passes it
+     * to a UnifiedPush distributor that supports VAPID).
+     */override fun `pushVapidKey`(`host`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_hermitty_mobile_core_fn_method_mobilecore_push_vapid_key(
+        it,
+        
+        FfiConverterString.lower(`host`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * The configured relay's providers and VAPID key (18.5); `Invalid`
+     * when no relay is set, `Unreachable` when it does not answer.
+     */
+    @Throws(CoreException::class)
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+    override suspend fun `relayPushInfo`() : RelayPushInfo {
+        return uniffiRustCallAsync(
+        callWithHandle { uniffiHandle ->
+            UniffiLib.uniffi_hermitty_mobile_core_fn_method_mobilecore_relay_push_info(
+                uniffiHandle,
+                
+            )
+        },
+        { future, callback, continuation -> UniffiLib.ffi_hermitty_mobile_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_hermitty_mobile_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_hermitty_mobile_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeRelayPushInfo.lift(it) },
         // Error FFI converter
         CoreException.ErrorHandler,
     )
@@ -6746,12 +6839,17 @@ public interface TerminalEvents {
     fun `onCursor`(`rect`: Rect)
     
     /**
-     * The selection changed (handles to draw).
+     * The selection changed (handles to draw): `start` is the left edge
+     * and top of the first selected cell, `end` the right edge and bottom
+     * of the last one, in surface pixels; `None` when cleared.
      */
     fun `onSelection`(`selection`: SelectionInfo?)
     
     /**
-     * An OSC 52 write waits for the user (policy Ask).
+     * A program wrote the clipboard (OSC 52) under the policy Ask
+     * (`request.allowed` false: ask, then `allow_clipboard`) or Allow
+     * (`request.allowed` true: write at once, answer nothing); never under
+     * Never.
      */
     fun `onClipboard`(`request`: ClipboardRequest)
     
@@ -6953,7 +7051,9 @@ open class TerminalEventsImpl: Disposable, AutoCloseable, TerminalEvents
 
     
     /**
-     * The selection changed (handles to draw).
+     * The selection changed (handles to draw): `start` is the left edge
+     * and top of the first selected cell, `end` the right edge and bottom
+     * of the last one, in surface pixels; `None` when cleared.
      */override fun `onSelection`(`selection`: SelectionInfo?)
         = 
     callWithHandle {
@@ -6969,7 +7069,10 @@ open class TerminalEventsImpl: Disposable, AutoCloseable, TerminalEvents
 
     
     /**
-     * An OSC 52 write waits for the user (policy Ask).
+     * A program wrote the clipboard (OSC 52) under the policy Ask
+     * (`request.allowed` false: ask, then `allow_clipboard`) or Allow
+     * (`request.allowed` true: write at once, answer nothing); never under
+     * Never.
      */override fun `onClipboard`(`request`: ClipboardRequest)
         = 
     callWithHandle {
@@ -7314,7 +7417,8 @@ public object FfiConverterTypeTerminalEvents: FfiConverter<TerminalEvents, Long>
 public interface TerminalSessionInterface {
     
     /**
-     * The answer to `on_clipboard`.
+     * The answer to an `on_clipboard` request whose `allowed` was false
+     * (policy Ask); not needed when `allowed` was true.
      */
     fun `allowClipboard`(`allow`: kotlin.Boolean)
     
@@ -7334,7 +7438,11 @@ public interface TerminalSessionInterface {
     fun `clearSelection`()
     
     /**
-     * Marked text; empty ends composition.
+     * Marked text; empty ends composition. `cursor` counts Unicode
+     * scalar values (Rust `char`s; not UTF-16 units) into `preedit`. A
+     * shell ending a composition (`finishComposingText`, `unmarkText`)
+     * first commits the text through `text`, then calls this with an
+     * empty `preedit`.
      */
     fun `compose`(`preedit`: kotlin.String, `cursor`: kotlin.UInt)
     
@@ -7394,7 +7502,9 @@ public interface TerminalSessionInterface {
     fun `nextPane`(`forward`: kotlin.Boolean)
     
     /**
-     * Opens the agents channel over this attachment.
+     * Opens the agents channel over this attachment (on its connection,
+     * after the attach; `MobileCore::agents` uses a connection of its
+     * own without an attachment).
      */
     fun `openAgents`(`events`: AgentsEvents): AgentsChannel
     
@@ -7577,7 +7687,8 @@ open class TerminalSession: Disposable, AutoCloseable, TerminalSessionInterface
 
     
     /**
-     * The answer to `on_clipboard`.
+     * The answer to an `on_clipboard` request whose `allowed` was false
+     * (policy Ask); not needed when `allowed` was true.
      */override fun `allowClipboard`(`allow`: kotlin.Boolean)
         = 
     callWithHandle {
@@ -7642,7 +7753,11 @@ open class TerminalSession: Disposable, AutoCloseable, TerminalSessionInterface
 
     
     /**
-     * Marked text; empty ends composition.
+     * Marked text; empty ends composition. `cursor` counts Unicode
+     * scalar values (Rust `char`s; not UTF-16 units) into `preedit`. A
+     * shell ending a composition (`finishComposingText`, `unmarkText`)
+     * first commits the text through `text`, then calls this with an
+     * empty `preedit`.
      */override fun `compose`(`preedit`: kotlin.String, `cursor`: kotlin.UInt)
         = 
     callWithHandle {
@@ -7836,7 +7951,9 @@ open class TerminalSession: Disposable, AutoCloseable, TerminalSessionInterface
 
     
     /**
-     * Opens the agents channel over this attachment.
+     * Opens the agents channel over this attachment (on its connection,
+     * after the attach; `MobileCore::agents` uses a connection of its
+     * own without an attachment).
      */
     @Throws(CoreException::class)override fun `openAgents`(`events`: AgentsEvents): AgentsChannel {
             return FfiConverterTypeAgentsChannel.lift(
@@ -8372,13 +8489,22 @@ public object FfiConverterTypeBrandInfo: FfiConverterRustBuffer<BrandInfo> {
 
 
 /**
- * An OSC 52 clipboard write waiting for the user (policy Ask).
+ * An OSC 52 clipboard write by a program (5.5), under the policies Ask
+ * and Allow (only the shell can write the platform clipboard). With
+ * `allowed` false (Ask) the shell asks the user and answers with
+ * `TerminalSession::allow_clipboard`, one request at a time; with
+ * `allowed` true (Allow) it writes the text at once and answers nothing.
  */
 data class ClipboardRequest (
     /**
      * The text.
      */
     var `text`: kotlin.String
+    , 
+    /**
+     * The policy is Allow: write without asking.
+     */
+    var `allowed`: kotlin.Boolean
     
 ){
     
@@ -8396,15 +8522,18 @@ public object FfiConverterTypeClipboardRequest: FfiConverterRustBuffer<Clipboard
     override fun read(buf: ByteBuffer): ClipboardRequest {
         return ClipboardRequest(
             FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
         )
     }
 
     override fun allocationSize(value: ClipboardRequest) = (
-            FfiConverterString.allocationSize(value.`text`)
+            FfiConverterString.allocationSize(value.`text`) +
+            FfiConverterBoolean.allocationSize(value.`allowed`)
     )
 
     override fun write(value: ClipboardRequest, buf: ByteBuffer) {
             FfiConverterString.write(value.`text`, buf)
+            FfiConverterBoolean.write(value.`allowed`, buf)
     }
 }
 
@@ -9452,6 +9581,58 @@ public object FfiConverterTypeRect: FfiConverterRustBuffer<Rect> {
 
 
 /**
+ * The relay's push information (18.5: `GET /v1/push/providers` and
+ * `GET /v1/push/vapid` at the configured relay), so the shells never
+ * fetch it themselves.
+ */
+data class RelayPushInfo (
+    /**
+     * The providers the relay has enabled (`apns`, `fcm`, `webpush`,
+     * ...); `None` when the relay predates the route (it may still accept
+     * a registration).
+     */
+    var `providers`: List<kotlin.String>?
+    , 
+    /**
+     * The relay's VAPID public key (base64url of 65 bytes), when it has
+     * one.
+     */
+    var `vapidKey`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeRelayPushInfo: FfiConverterRustBuffer<RelayPushInfo> {
+    override fun read(buf: ByteBuffer): RelayPushInfo {
+        return RelayPushInfo(
+            FfiConverterOptionalSequenceString.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: RelayPushInfo) = (
+            FfiConverterOptionalSequenceString.allocationSize(value.`providers`) +
+            FfiConverterOptionalString.allocationSize(value.`vapidKey`)
+    )
+
+    override fun write(value: RelayPushInfo, buf: ByteBuffer) {
+            FfiConverterOptionalSequenceString.write(value.`providers`, buf)
+            FfiConverterOptionalString.write(value.`vapidKey`, buf)
+    }
+}
+
+
+
+/**
  * What `renew_tickets` did (7.4).
  */
 data class RenewReport (
@@ -9808,6 +9989,12 @@ data class Settings (
      * This device's name.
      */
     var `deviceName`: kotlin.String
+    , 
+    /**
+     * "Read new output" (14.4): the shell has the screen reader announce
+     * new output (`TerminalSession::visible_text`); off by default.
+     */
+    var `readNewOutput`: kotlin.Boolean
     
 ){
     
@@ -9838,6 +10025,7 @@ public object FfiConverterTypeSettings: FfiConverterRustBuffer<Settings> {
             FfiConverterTypeOsc52Policy.read(buf),
             FfiConverterBoolean.read(buf),
             FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
         )
     }
 
@@ -9855,7 +10043,8 @@ public object FfiConverterTypeSettings: FfiConverterRustBuffer<Settings> {
             FfiConverterBoolean.allocationSize(value.`clipboardClear`) +
             FfiConverterTypeOsc52Policy.allocationSize(value.`osc52`) +
             FfiConverterBoolean.allocationSize(value.`pushEnabled`) +
-            FfiConverterString.allocationSize(value.`deviceName`)
+            FfiConverterString.allocationSize(value.`deviceName`) +
+            FfiConverterBoolean.allocationSize(value.`readNewOutput`)
     )
 
     override fun write(value: Settings, buf: ByteBuffer) {
@@ -9873,6 +10062,7 @@ public object FfiConverterTypeSettings: FfiConverterRustBuffer<Settings> {
             FfiConverterTypeOsc52Policy.write(value.`osc52`, buf)
             FfiConverterBoolean.write(value.`pushEnabled`, buf)
             FfiConverterString.write(value.`deviceName`, buf)
+            FfiConverterBoolean.write(value.`readNewOutput`, buf)
     }
 }
 
@@ -10521,10 +10711,10 @@ sealed class CoreException: kotlin.Exception() {
         /**
          * What was wrong.
          */
-        val `message`: kotlin.String
+        val `detail`: kotlin.String
         ) : CoreException() {
         override val message
-            get() = "message=${ `message` }"
+            get() = "detail=${ `detail` }"
     }
     
     /**
@@ -10535,10 +10725,10 @@ sealed class CoreException: kotlin.Exception() {
         /**
          * What failed.
          */
-        val `message`: kotlin.String
+        val `detail`: kotlin.String
         ) : CoreException() {
         override val message
-            get() = "message=${ `message` }"
+            get() = "detail=${ `detail` }"
     }
     
     /**
@@ -10549,10 +10739,10 @@ sealed class CoreException: kotlin.Exception() {
         /**
          * Why.
          */
-        val `message`: kotlin.String
+        val `detail`: kotlin.String
         ) : CoreException() {
         override val message
-            get() = "message=${ `message` }"
+            get() = "detail=${ `detail` }"
     }
     
     /**
@@ -10577,10 +10767,10 @@ sealed class CoreException: kotlin.Exception() {
         /**
          * What expired.
          */
-        val `message`: kotlin.String
+        val `detail`: kotlin.String
         ) : CoreException() {
         override val message
-            get() = "message=${ `message` }"
+            get() = "detail=${ `detail` }"
     }
     
     /**
@@ -10591,10 +10781,10 @@ sealed class CoreException: kotlin.Exception() {
         /**
          * Details.
          */
-        val `message`: kotlin.String
+        val `detail`: kotlin.String
         ) : CoreException() {
         override val message
-            get() = "message=${ `message` }"
+            get() = "detail=${ `detail` }"
     }
     
     /**
@@ -10605,10 +10795,10 @@ sealed class CoreException: kotlin.Exception() {
         /**
          * Which.
          */
-        val `message`: kotlin.String
+        val `detail`: kotlin.String
         ) : CoreException() {
         override val message
-            get() = "message=${ `message` }"
+            get() = "detail=${ `detail` }"
     }
     
     /**
@@ -10642,10 +10832,10 @@ sealed class CoreException: kotlin.Exception() {
         /**
          * What failed.
          */
-        val `message`: kotlin.String
+        val `detail`: kotlin.String
         ) : CoreException() {
         override val message
-            get() = "message=${ `message` }"
+            get() = "detail=${ `detail` }"
     }
     
     /**
@@ -10656,10 +10846,10 @@ sealed class CoreException: kotlin.Exception() {
         /**
          * Which and why.
          */
-        val `message`: kotlin.String
+        val `detail`: kotlin.String
         ) : CoreException() {
         override val message
-            get() = "message=${ `message` }"
+            get() = "detail=${ `detail` }"
     }
     
     /**
@@ -10679,10 +10869,10 @@ sealed class CoreException: kotlin.Exception() {
         /**
          * Details.
          */
-        val `message`: kotlin.String
+        val `detail`: kotlin.String
         ) : CoreException() {
         override val message
-            get() = "message=${ `message` }"
+            get() = "detail=${ `detail` }"
     }
     
 
@@ -10748,17 +10938,17 @@ public object FfiConverterTypeCoreError : FfiConverterRustBuffer<CoreException> 
             is CoreException.Invalid -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
-                + FfiConverterString.allocationSize(value.`message`)
+                + FfiConverterString.allocationSize(value.`detail`)
             )
             is CoreException.Unreachable -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
-                + FfiConverterString.allocationSize(value.`message`)
+                + FfiConverterString.allocationSize(value.`detail`)
             )
             is CoreException.Refused -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
-                + FfiConverterString.allocationSize(value.`message`)
+                + FfiConverterString.allocationSize(value.`detail`)
             )
             is CoreException.KeyChanged -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
@@ -10768,17 +10958,17 @@ public object FfiConverterTypeCoreError : FfiConverterRustBuffer<CoreException> 
             is CoreException.Expired -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
-                + FfiConverterString.allocationSize(value.`message`)
+                + FfiConverterString.allocationSize(value.`detail`)
             )
             is CoreException.Exists -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
-                + FfiConverterString.allocationSize(value.`message`)
+                + FfiConverterString.allocationSize(value.`detail`)
             )
             is CoreException.Limited -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
-                + FfiConverterString.allocationSize(value.`message`)
+                + FfiConverterString.allocationSize(value.`detail`)
             )
             is CoreException.ReadOnly -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
@@ -10792,12 +10982,12 @@ public object FfiConverterTypeCoreError : FfiConverterRustBuffer<CoreException> 
             is CoreException.Platform -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
-                + FfiConverterString.allocationSize(value.`message`)
+                + FfiConverterString.allocationSize(value.`detail`)
             )
             is CoreException.Storage -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
-                + FfiConverterString.allocationSize(value.`message`)
+                + FfiConverterString.allocationSize(value.`detail`)
             )
             is CoreException.NotImplemented -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
@@ -10806,7 +10996,7 @@ public object FfiConverterTypeCoreError : FfiConverterRustBuffer<CoreException> 
             is CoreException.Internal -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
-                + FfiConverterString.allocationSize(value.`message`)
+                + FfiConverterString.allocationSize(value.`detail`)
             )
         }
     }
@@ -10815,17 +11005,17 @@ public object FfiConverterTypeCoreError : FfiConverterRustBuffer<CoreException> 
         when(value) {
             is CoreException.Invalid -> {
                 buf.putInt(1)
-                FfiConverterString.write(value.`message`, buf)
+                FfiConverterString.write(value.`detail`, buf)
                 Unit
             }
             is CoreException.Unreachable -> {
                 buf.putInt(2)
-                FfiConverterString.write(value.`message`, buf)
+                FfiConverterString.write(value.`detail`, buf)
                 Unit
             }
             is CoreException.Refused -> {
                 buf.putInt(3)
-                FfiConverterString.write(value.`message`, buf)
+                FfiConverterString.write(value.`detail`, buf)
                 Unit
             }
             is CoreException.KeyChanged -> {
@@ -10835,17 +11025,17 @@ public object FfiConverterTypeCoreError : FfiConverterRustBuffer<CoreException> 
             }
             is CoreException.Expired -> {
                 buf.putInt(5)
-                FfiConverterString.write(value.`message`, buf)
+                FfiConverterString.write(value.`detail`, buf)
                 Unit
             }
             is CoreException.Exists -> {
                 buf.putInt(6)
-                FfiConverterString.write(value.`message`, buf)
+                FfiConverterString.write(value.`detail`, buf)
                 Unit
             }
             is CoreException.Limited -> {
                 buf.putInt(7)
-                FfiConverterString.write(value.`message`, buf)
+                FfiConverterString.write(value.`detail`, buf)
                 Unit
             }
             is CoreException.ReadOnly -> {
@@ -10859,12 +11049,12 @@ public object FfiConverterTypeCoreError : FfiConverterRustBuffer<CoreException> 
             }
             is CoreException.Platform -> {
                 buf.putInt(10)
-                FfiConverterString.write(value.`message`, buf)
+                FfiConverterString.write(value.`detail`, buf)
                 Unit
             }
             is CoreException.Storage -> {
                 buf.putInt(11)
-                FfiConverterString.write(value.`message`, buf)
+                FfiConverterString.write(value.`detail`, buf)
                 Unit
             }
             is CoreException.NotImplemented -> {
@@ -10873,7 +11063,7 @@ public object FfiConverterTypeCoreError : FfiConverterRustBuffer<CoreException> 
             }
             is CoreException.Internal -> {
                 buf.putInt(13)
-                FfiConverterString.write(value.`message`, buf)
+                FfiConverterString.write(value.`detail`, buf)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
@@ -12230,10 +12420,10 @@ sealed class PlatformException: kotlin.Exception() {
         /**
          * Details.
          */
-        val `message`: kotlin.String
+        val `detail`: kotlin.String
         ) : PlatformException() {
         override val message
-            get() = "message=${ `message` }"
+            get() = "detail=${ `detail` }"
     }
     
     /**
@@ -12253,10 +12443,10 @@ sealed class PlatformException: kotlin.Exception() {
         /**
          * Details.
          */
-        val `message`: kotlin.String
+        val `detail`: kotlin.String
         ) : PlatformException() {
         override val message
-            get() = "message=${ `message` }"
+            get() = "detail=${ `detail` }"
     }
     
     /**
@@ -12267,10 +12457,10 @@ sealed class PlatformException: kotlin.Exception() {
         /**
          * Details.
          */
-        val `message`: kotlin.String
+        val `detail`: kotlin.String
         ) : PlatformException() {
         override val message
-            get() = "message=${ `message` }"
+            get() = "detail=${ `detail` }"
     }
     
 
@@ -12311,7 +12501,7 @@ public object FfiConverterTypePlatformError : FfiConverterRustBuffer<PlatformExc
             is PlatformException.Unavailable -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
-                + FfiConverterString.allocationSize(value.`message`)
+                + FfiConverterString.allocationSize(value.`detail`)
             )
             is PlatformException.Cancelled -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
@@ -12320,12 +12510,12 @@ public object FfiConverterTypePlatformError : FfiConverterRustBuffer<PlatformExc
             is PlatformException.Denied -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
-                + FfiConverterString.allocationSize(value.`message`)
+                + FfiConverterString.allocationSize(value.`detail`)
             )
             is PlatformException.Failed -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
-                + FfiConverterString.allocationSize(value.`message`)
+                + FfiConverterString.allocationSize(value.`detail`)
             )
         }
     }
@@ -12334,7 +12524,7 @@ public object FfiConverterTypePlatformError : FfiConverterRustBuffer<PlatformExc
         when(value) {
             is PlatformException.Unavailable -> {
                 buf.putInt(1)
-                FfiConverterString.write(value.`message`, buf)
+                FfiConverterString.write(value.`detail`, buf)
                 Unit
             }
             is PlatformException.Cancelled -> {
@@ -12343,12 +12533,12 @@ public object FfiConverterTypePlatformError : FfiConverterRustBuffer<PlatformExc
             }
             is PlatformException.Denied -> {
                 buf.putInt(3)
-                FfiConverterString.write(value.`message`, buf)
+                FfiConverterString.write(value.`detail`, buf)
                 Unit
             }
             is PlatformException.Failed -> {
                 buf.putInt(4)
-                FfiConverterString.write(value.`message`, buf)
+                FfiConverterString.write(value.`detail`, buf)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
@@ -13096,6 +13286,38 @@ public object FfiConverterOptionalTypeDeviceRole: FfiConverterRustBuffer<DeviceR
         } else {
             buf.put(1)
             FfiConverterTypeDeviceRole.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalSequenceString: FfiConverterRustBuffer<List<kotlin.String>?> {
+    override fun read(buf: ByteBuffer): List<kotlin.String>? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterSequenceString.read(buf)
+    }
+
+    override fun allocationSize(value: List<kotlin.String>?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterSequenceString.allocationSize(value)
+        }
+    }
+
+    override fun write(value: List<kotlin.String>?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterSequenceString.write(value, buf)
         }
     }
 }
