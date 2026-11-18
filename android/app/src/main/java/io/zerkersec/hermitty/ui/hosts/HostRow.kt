@@ -10,7 +10,7 @@ import io.zerkersec.hermitty.core.RoutePref
 enum class RouteBadge { DIRECT, HOSTED, BOTH, NONE }
 
 /** The warning badges of a host row (5.2). */
-enum class HostWarning { KEY_CHANGED, HOSTED_EXPIRED, PUSH_NOT_SET_UP }
+enum class HostWarning { REVOKED, KEY_CHANGED, HOSTED_EXPIRED, PUSH_NOT_SET_UP }
 
 /** One row of the host list, derived from the core's [HostSummary]. */
 data class HostRow(
@@ -27,9 +27,18 @@ data class HostRow(
     val pushWanted: Boolean,
     val warnings: List<HostWarning>,
 ) {
+    /** This row with the "no longer paired" warning set or cleared. */
+    fun withRevoked(revoked: Boolean): HostRow {
+        val others = warnings - HostWarning.REVOKED
+        return copy(warnings = if (revoked) listOf(HostWarning.REVOKED) + others else others)
+    }
+
     companion object {
-        /** Pure mapping, for tests; [nowMs] decides whether the hosted route expired. */
-        fun from(host: HostSummary, nowMs: Long): HostRow {
+        /**
+         * Pure mapping, for tests; [nowMs] decides whether the hosted route expired; [revoked]:
+         * the host refused this device as not paired (`HostAlert::Revoked`).
+         */
+        fun from(host: HostSummary, nowMs: Long, revoked: Boolean = false): HostRow {
             val direct = host.endpoints.isNotEmpty()
             val route = when {
                 direct && host.hosted -> RouteBadge.BOTH
@@ -38,6 +47,7 @@ data class HostRow(
                 else -> RouteBadge.NONE
             }
             val warnings = buildList {
+                if (revoked) add(HostWarning.REVOKED)
                 if (host.keyChanged) add(HostWarning.KEY_CHANGED)
                 val expires = host.ticketExpiresMs
                 if (host.hosted && expires != null && expires.toLong() <= nowMs) add(HostWarning.HOSTED_EXPIRED)
@@ -80,6 +90,7 @@ fun routePrefText(pref: RoutePref): String = when (pref) {
 }
 
 fun warningText(warning: HostWarning): String = when (warning) {
+    HostWarning.REVOKED -> "No longer paired"
     HostWarning.KEY_CHANGED -> "Key changed"
     HostWarning.HOSTED_EXPIRED -> "Hosted route expired"
     HostWarning.PUSH_NOT_SET_UP -> "Notifications not set up"

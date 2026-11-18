@@ -2,6 +2,8 @@ package io.zerkersec.hermitty.ui.app
 
 import io.zerkersec.hermitty.core.CoreException
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UserMessageTest {
@@ -32,6 +34,23 @@ class UserMessageTest {
     @Test
     fun emptyCoreTextFallsBack() {
         assertEquals("Something went wrong inside the app.", userMessage(CoreException.Internal("")))
+    }
+
+    @Test
+    fun coreSentencesReadAsSentences() {
+        assertEquals("The host could not be reached.", userMessage(CoreException.Unreachable("the host could not be reached")))
+        assertEquals("Is it on?", asSentence("is it on?"))
+    }
+
+    @Test
+    fun aRevokedDeviceGetsTheAppsSentence() {
+        val revoked = CoreException.Refused(HostRevoked.CORE_SENTENCE)
+        assertEquals(HostRevoked.SENTENCE, userMessage(revoked))
+        assertEquals(HostRevoked.SENTENCE, userMessage(CoreException.NotPaired("0123456789abcdef0123456789abcdef")))
+        assertTrue(HostRevoked.isRevokedError(revoked))
+        assertTrue(HostRevoked.matches("This device is no longer paired with this host: pair again or remove it."))
+        assertFalse(HostRevoked.isRevokedError(CoreException.Refused("the host is busy")))
+        assertEquals("The host is busy.", userMessage(CoreException.Refused("the host is busy")))
     }
 
     @Test

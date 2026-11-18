@@ -223,7 +223,7 @@ class TerminalController(
                 throw e
             } catch (e: Exception) {
                 if (gen == generation && !closed) {
-                    _state.update { it.copy(phase = TerminalPhase.Failed(TerminalText.error(e), canRetry = true)) }
+                    _state.update { it.copy(phase = TerminalText.failure(e)) }
                 }
                 return@launch
             }
@@ -392,7 +392,7 @@ class TerminalController(
 
     private fun ended(reason: String) {
         _state.update {
-            it.copy(phase = TerminalPhase.Ended(reason), conn = ConnState.Ended(reason), selection = null, search = null)
+            it.copy(phase = TerminalText.ending(reason), conn = ConnState.Ended(reason), selection = null, search = null)
         }
         _effects.tryEmit(TerminalEffect.HideKeyboard)
     }

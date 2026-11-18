@@ -7,6 +7,7 @@ import io.zerkersec.hermitty.core.AttachTarget
 import io.zerkersec.hermitty.core.ClipboardRequest
 import io.zerkersec.hermitty.core.ConnState
 import io.zerkersec.hermitty.core.CoreException
+import io.zerkersec.hermitty.ui.app.HostRevoked
 import io.zerkersec.hermitty.core.DeviceRole
 import io.zerkersec.hermitty.core.KeyCode
 import io.zerkersec.hermitty.core.KeyRowItem
@@ -484,6 +485,21 @@ class TerminalControllerTest {
         assertNull(c.state.value.reconnectAtMs)
         events.onEnded("the session was closed")
         assertEquals(TerminalPhase.Ended("the session was closed"), c.state.value.phase)
+    }
+
+    @Test
+    fun aRevokedDeviceIsNotAnEndedSessionAndCannotRetry() {
+        val c = controller()
+        events.onEnded(HostRevoked.CORE_SENTENCE)
+        assertEquals(TerminalPhase.Failed(TerminalText.REVOKED, canRetry = false), c.state.value.phase)
+        assertEquals(TerminalText.NOT_PAIRED, TerminalText.state(c.state.value.conn, now, null))
+    }
+
+    @Test
+    fun anAttachRefusedAsNotPairedCannotRetry() {
+        core.failWith = CoreException.Refused(HostRevoked.CORE_SENTENCE)
+        val c = controller()
+        assertEquals(TerminalPhase.Failed(TerminalText.REVOKED, canRetry = false), c.state.value.phase)
     }
 
     @Test

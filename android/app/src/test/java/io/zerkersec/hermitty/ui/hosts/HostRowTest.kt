@@ -34,6 +34,11 @@ class HostRowTest {
     @Test
     fun warnings() {
         assertEquals(listOf(HostWarning.KEY_CHANGED), HostRow.from(host(keyChanged = true), now).warnings)
+        val revoked = HostRow.from(host(keyChanged = true), now, revoked = true)
+        assertEquals(listOf(HostWarning.REVOKED, HostWarning.KEY_CHANGED), revoked.warnings)
+        assertEquals(listOf(HostWarning.KEY_CHANGED), revoked.withRevoked(false).warnings)
+        assertEquals(revoked.warnings, revoked.withRevoked(false).withRevoked(true).warnings)
+        assertEquals("No longer paired", warningText(HostWarning.REVOKED))
         val expired = host(hosted = true, ticketExpiresMs = (now - 1).toULong())
         assertEquals(listOf(HostWarning.HOSTED_EXPIRED), HostRow.from(expired, now).warnings)
         val valid = host(hosted = true, ticketExpiresMs = (now + 60_000).toULong())

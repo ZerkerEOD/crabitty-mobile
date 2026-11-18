@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import java.io.File
 
 /**
@@ -80,6 +81,7 @@ object AppCore : CoreSource {
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
     )
     private val syncFlow = MutableStateFlow<SyncInfo?>(null)
+    private val revokedFlow = MutableStateFlow<Set<String>>(emptySet())
     private val secureScreenFlow = MutableStateFlow(true)
 
     /** `on_hosts_changed`: re-read `hosts()`. */
@@ -87,6 +89,18 @@ object AppCore : CoreSource {
 
     /** `on_host_alert`. */
     val alerts: SharedFlow<HostAlertEvent> get() = alertsFlow
+
+    /**
+     * Hosts that refused this device as not paired (`HostAlert::Revoked`) since the process
+     * started. The core re-raises the alert whenever something asks for a marked host, and
+     * clears its mark when the host is paired again ([pairedAgain]).
+     */
+    val revoked: StateFlow<Set<String>> get() = revokedFlow
+
+    /** A pairing with [host] succeeded: it is no longer revoked. */
+    fun pairedAgain(host: String) {
+        revokedFlow.update { it - host }
+    }
 
     /** `on_sync`: the latest theme sync status, null before the first. */
     val sync: StateFlow<SyncInfo?> get() = syncFlow
@@ -245,6 +259,7 @@ object AppCore : CoreSource {
         }
 
         override fun onHostAlert(host: String, alert: HostAlert) {
+            if (alert is HostAlert.Revoked) revokedFlow.update { it + host }
             alertsFlow.tryEmit(HostAlertEvent(host, alert))
             hostsChangedFlow.tryEmit(Unit)
         }

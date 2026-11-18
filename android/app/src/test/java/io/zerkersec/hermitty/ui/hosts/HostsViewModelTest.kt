@@ -13,6 +13,7 @@ import io.zerkersec.hermitty.ui.app.CoreUnavailableException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -24,13 +25,14 @@ class HostsViewModelTest {
     private val core = FakeCore()
     private val changed = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
     private val alerts = MutableSharedFlow<HostAlertEvent>(extraBufferCapacity = 4)
+    private val revoked = MutableStateFlow<Set<String>>(emptySet())
     private val scope = FakeCore.inlineScope()
 
     @After
     fun tearDown() = scope.cancel()
 
     private fun model(source: CoreSource = CoreSource { core }) =
-        HostsViewModel(source, changed, alerts, now = { 1_000L }, scope = scope, work = Dispatchers.Unconfined)
+        HostsViewModel(source, changed, alerts, revoked, now = { 1_000L }, scope = scope, work = Dispatchers.Unconfined)
 
     @Test
     fun loadsRowsSortedByTitle() {
@@ -106,6 +108,30 @@ class HostsViewModelTest {
         assertEquals("The host could not be reached.", vm.state.value.message)
         assertEquals(1, vm.state.value.rows.size)
         vm.messageShown()
+        assertNull(vm.state.value.message)
+    }
+
+    @Test
+    fun revokedHostsCarryTheWarning() {
+        core.hostList.add(host(label = "Desk"))
+        val vm = model()
+        revoked.value = setOf(HOST_A)
+        assertEquals(listOf(HostWarning.REVOKED), vm.state.value.rows.single().warnings)
+        vm.refresh()
+        assertEquals(listOf(HostWarning.REVOKED), vm.state.value.rows.single().warnings)
+        revoked.value = emptySet()
+        assertTrue(vm.state.value.rows.single().warnings.isEmpty())
+    }
+
+    @Test
+    fun anAlertAboutAHostForgottenMeanwhileIsDropped() {
+        core.hostList.add(host(label = "Desk"))
+        val vm = model()
+        alerts.tryEmit(HostAlertEvent(HOST_A, HostAlert.Revoked))
+        core.hostList.clear()
+        changed.tryEmit(Unit)
+        assertNull(vm.state.value.message)
+        alerts.tryEmit(HostAlertEvent(HOST_A, HostAlert.Revoked))
         assertNull(vm.state.value.message)
     }
 

@@ -62,6 +62,7 @@ class NavControllerNavigator(private val nav: NavHostController) : AppNavigator 
  */
 private class PairNav(private val navigator: AppNavigator) : PairNavigation {
     override fun paired(hostId: String) {
+        AppCore.pairedAgain(hostId)
         AppCore.hostsEdited()
         navigator.paired(hostId)
     }

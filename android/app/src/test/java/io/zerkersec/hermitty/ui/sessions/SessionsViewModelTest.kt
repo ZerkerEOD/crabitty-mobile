@@ -9,6 +9,8 @@ import io.zerkersec.hermitty.ui.app.FakeCore.Companion.session
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import io.zerkersec.hermitty.ui.app.HostRevoked
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,12 +23,13 @@ class SessionsViewModelTest {
     private val changed = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
     private val scope = FakeCore.inlineScope()
     private val now = 10_000_000L
+    private val revoked = MutableStateFlow<Set<String>>(emptySet())
 
     @After
     fun tearDown() = scope.cancel()
 
     private fun model() = SessionsViewModel(
-        HOST_A, { core }, changed, now = { now }, scope = scope, work = Dispatchers.Unconfined,
+        HOST_A, { core }, changed, revoked, now = { now }, scope = scope, work = Dispatchers.Unconfined,
     )
 
     @Test
@@ -82,6 +85,36 @@ class SessionsViewModelTest {
         val s = model().state.value
         assertEquals("This is not available yet.", s.problem)
         assertFalse(s.loading)
+    }
+
+    @Test
+    fun aRevokedRefusalOffersPairingAgain() {
+        core.hostList.add(host())
+        core.failing["sessions"] = CoreException.Refused(HostRevoked.CORE_SENTENCE)
+        val s = model().state.value
+        assertTrue(s.revoked)
+        assertFalse(s.canCreate)
+        assertEquals(HostRevoked.SENTENCE, s.problem)
+    }
+
+    @Test
+    fun theRevokedAlertMarksTheHostAndPairingAgainClearsIt() {
+        core.hostList.add(host())
+        core.sessionList = listOf(session(id = "01", name = "main"))
+        val vm = model()
+        revoked.value = setOf(HOST_A)
+        assertTrue(vm.state.value.revoked)
+        revoked.value = emptySet()
+        assertFalse(vm.state.value.revoked)
+        assertEquals(listOf("main"), vm.state.value.sessions.map { it.name })
+    }
+
+    @Test
+    fun anotherHostsAlertChangesNothing() {
+        core.hostList.add(host())
+        val vm = model()
+        revoked.value = setOf("ffffffffffffffffffffffffffffffff")
+        assertFalse(vm.state.value.revoked)
     }
 
     @Test

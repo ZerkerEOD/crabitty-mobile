@@ -33,6 +33,20 @@ object AndroidKeys {
         else -> character(unicodeChar)
     }
 
+    /**
+     * In a view-only session the terminal keeps the focus and swallows what would be typing
+     * (characters, Enter, Space, Backspace, Delete, Escape, Home, End, Page Up and Down, F1-F12),
+     * so a hardware keyboard's Enter does not press a button of the top bar. Arrows and Tab still
+     * move the focus; Back, volume and the other system keys are left to the system.
+     */
+    fun swallowedWhenViewOnly(keyCode: Int, unicodeChar: Int): Boolean = when (keyCode) {
+        KeyEvent.KEYCODE_TAB,
+        KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN,
+        KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
+        -> false
+        else -> !isModifierKey(keyCode) && map(keyCode, unicodeChar) != null
+    }
+
     /** A printable character, or null for none, control characters and dead keys. */
     fun character(unicodeChar: Int): KeyCode? {
         if (unicodeChar == 0 || unicodeChar and KeyCharacterMap.COMBINING_ACCENT != 0) return null

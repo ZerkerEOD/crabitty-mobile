@@ -169,7 +169,9 @@ class TerminalInputView(context: Context) : View(context) {
 
     private fun handleKey(event: KeyEvent, release: Boolean): Boolean {
         val c = controller ?: return false
-        if (readOnly) return false
+        if (readOnly) {
+            return AndroidKeys.swallowedWhenViewOnly(event.keyCode, event.getUnicodeChar(AndroidKeys.charMeta(event.metaState)))
+        }
         val keyCode = event.keyCode
         if (AndroidKeys.isModifierKey(keyCode)) return false
         val meta = event.metaState

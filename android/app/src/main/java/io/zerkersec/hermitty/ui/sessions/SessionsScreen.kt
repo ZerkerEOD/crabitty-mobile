@@ -47,6 +47,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.zerkersec.hermitty.R
@@ -78,6 +80,13 @@ fun SessionsScreen(
     // it still exists; otherwise stay on the list.
     var openPending by rememberSaveable(openName) { mutableStateOf(openName != null) }
 
+    // Back from a terminal (or from the background): sizes, clients and "last attached" changed.
+    // The first resume is the screen's own start, which the view model already reads.
+    var resumedBefore by remember { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (resumedBefore) viewModel.refresh() else resumedBefore = true
+    }
+
     LaunchedEffect(state.gone) { if (state.gone) onBack() }
     LaunchedEffect(openPending, state.loading, state.sessions) {
         if (!openPending || state.loading) return@LaunchedEffect
@@ -97,7 +106,7 @@ fun SessionsScreen(
                 navigationIcon = { BackButton(onBack) },
                 title = { Text(state.hostTitle, modifier = Modifier.semantics { heading() }) },
                 actions = {
-                    if (!state.keyChanged) {
+                    if (!state.keyChanged && !state.revoked) {
                         TextButton(
                             onClick = { onOpen(Route.Agents.of(host)) },
                             modifier = Modifier.heightIn(min = 48.dp),
@@ -127,6 +136,11 @@ fun SessionsScreen(
             val problem = state.problem
             when {
                 state.keyChanged -> KeyChanged(onForget = viewModel::forgetHost)
+                state.revoked -> Revoked(
+                    hostTitle = state.hostTitle,
+                    onPairAgain = { onOpen(Route.PairScan.pattern) },
+                    onRemove = viewModel::forgetHost,
+                )
                 state.loading -> Loading()
                 problem != null && state.sessions.isEmpty() -> Problem(problem, onRetry = viewModel::refresh)
                 state.sessions.isEmpty() -> Problem(
@@ -218,6 +232,38 @@ private fun KeyChanged(onForget: () -> Unit) {
         )
         Button(onClick = onForget, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(R.string.sessions_key_changed_forget))
+        }
+    }
+}
+
+/** The host removed this phone (`HostAlert::Revoked`): pair again, or remove the host here. */
+@Composable
+private fun Revoked(hostTitle: String, onPairAgain: () -> Unit, onRemove: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = stringResource(R.string.sessions_revoked_title),
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            text = stringResource(R.string.sessions_revoked_body, hostTitle),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(vertical = 16.dp),
+        )
+        Button(onClick = onPairAgain, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.sessions_revoked_pair))
+        }
+        OutlinedButton(onClick = onRemove, modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.sessions_revoked_remove))
         }
     }
 }

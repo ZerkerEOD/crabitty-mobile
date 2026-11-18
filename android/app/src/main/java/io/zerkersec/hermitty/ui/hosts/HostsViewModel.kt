@@ -38,6 +38,8 @@ class HostsViewModel(
     core: CoreSource = AppCore,
     hostsChanged: Flow<Unit> = AppCore.hostsChanged,
     alerts: Flow<HostAlertEvent> = AppCore.alerts,
+    /** Hosts that refused this device as not paired (`HostAlert::Revoked`). */
+    revokedHosts: Flow<Set<String>> = AppCore.revoked,
     private val now: () -> Long = System::currentTimeMillis,
     /** A host was forgotten (the ticket renewal follows the hosts, 7.4). */
     private val onHostsEdited: () -> Unit = AppCore::hostsEdited,
@@ -47,12 +49,28 @@ class HostsViewModel(
     private val mutable = MutableStateFlow(HostsUiState())
     val state: StateFlow<HostsUiState> = mutable
 
+    /** The latest [revokedHosts] value; the rows carry it as a warning. */
+    @Volatile
+    private var revoked: Set<String> = emptySet()
+
+    /** The host the pending alert [HostsUiState.message] is about; it is dropped with the host. */
+    @Volatile
+    private var messageHost: String? = null
+
     init {
+        this.scope.launch {
+            revokedHosts.collect { set ->
+                revoked = set
+                mutable.update { s -> s.copy(rows = s.rows.map { it.withRevoked(it.id in set) }) }
+            }
+        }
         this.scope.launch { hostsChanged.collect { reload() } }
         this.scope.launch {
             alerts.collect { event ->
-                val name = mutable.value.rows.firstOrNull { it.id == event.host }?.title ?: "A host"
-                mutable.update { it.copy(message = alertText(name, event.alert)) }
+                val row = mutable.value.rows.firstOrNull { it.id == event.host }
+                if (row == null && !mutable.value.loading) return@collect
+                messageHost = event.host
+                mutable.update { it.copy(message = alertText(row?.title ?: "A host", event.alert)) }
             }
         }
         refresh()
@@ -68,8 +86,20 @@ class HostsViewModel(
         when (val r = attempt { it.hosts() }) {
             is Outcome.Ok -> {
                 val t = now()
-                val rows = r.value.map { HostRow.from(it, t) }.sortedBy { it.title.lowercase() }
-                mutable.update { it.copy(loading = false, refreshing = false, rows = rows, problem = null) }
+                val marked = revoked
+                val rows = r.value.map { HostRow.from(it, t, it.id in marked) }.sortedBy { it.title.lowercase() }
+                // An alert about a host that is gone (forgotten meanwhile) is not shown any more.
+                val stale = messageHost?.let { id -> rows.none { it.id == id } } == true
+                if (stale) messageHost = null
+                mutable.update {
+                    it.copy(
+                        loading = false,
+                        refreshing = false,
+                        rows = rows,
+                        problem = null,
+                        message = if (stale) null else it.message,
+                    )
+                }
             }
             is Outcome.Failed -> mutable.update {
                 it.copy(loading = false, refreshing = false, problem = r.message)
@@ -104,6 +134,7 @@ class HostsViewModel(
     }
 
     fun messageShown() {
+        messageHost = null
         mutable.update { it.copy(message = null) }
     }
 

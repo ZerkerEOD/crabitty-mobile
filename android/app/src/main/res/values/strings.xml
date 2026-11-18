@@ -54,6 +54,10 @@
     <string name="sessions_key_changed_title">This host\'s key changed</string>
     <string name="sessions_key_changed_body">The host answered with a different key than the one paired, so this phone will not connect to it. If you changed the host on purpose, forget it here and pair again. If not, someone may be in the way: check the host first.</string>
     <string name="sessions_key_changed_forget">Forget this host</string>
+    <string name="sessions_revoked_title">No longer paired</string>
+    <string name="sessions_revoked_body">%1$s removed this phone, so it cannot connect any more. Pair again to use this host, or remove it from this phone.</string>
+    <string name="sessions_revoked_pair">Pair again</string>
+    <string name="sessions_revoked_remove">Remove host</string>
 
     <!-- settings (5.8) -->
     <string name="settings_title">Settings</string>

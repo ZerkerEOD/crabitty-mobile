@@ -39,6 +39,15 @@ class KeyMappingTest {
     @Test
     fun functionKeys() {
         assertEquals(KeyCode.F(1u), AndroidKeys.map(KeyEvent.KEYCODE_F1, 0))
+        // View only: typing is swallowed, focus keys and system keys are not.
+        assertTrue(AndroidKeys.swallowedWhenViewOnly(KeyEvent.KEYCODE_ENTER, 0))
+        assertTrue(AndroidKeys.swallowedWhenViewOnly(KeyEvent.KEYCODE_DPAD_CENTER, 0))
+        assertTrue(AndroidKeys.swallowedWhenViewOnly(KeyEvent.KEYCODE_A, 'a'.code))
+        assertFalse(AndroidKeys.swallowedWhenViewOnly(KeyEvent.KEYCODE_TAB, 0))
+        assertFalse(AndroidKeys.swallowedWhenViewOnly(KeyEvent.KEYCODE_DPAD_DOWN, 0))
+        assertFalse(AndroidKeys.swallowedWhenViewOnly(KeyEvent.KEYCODE_BACK, 0))
+        assertFalse(AndroidKeys.swallowedWhenViewOnly(KeyEvent.KEYCODE_VOLUME_UP, 0))
+        assertFalse(AndroidKeys.swallowedWhenViewOnly(KeyEvent.KEYCODE_SHIFT_LEFT, 0))
         assertEquals(KeyCode.F(12u), AndroidKeys.map(KeyEvent.KEYCODE_F12, 0))
     }
 

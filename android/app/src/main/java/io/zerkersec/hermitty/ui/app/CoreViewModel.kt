@@ -13,7 +13,8 @@ import kotlinx.coroutines.withContext
 /** The result of one core call: a value, or a plain sentence for the user. */
 sealed interface Outcome<out T> {
     data class Ok<T>(val value: T) : Outcome<T>
-    data class Failed(val message: String) : Outcome<Nothing>
+    /** [revoked]: the host no longer knows this device ([HostRevoked]). */
+    data class Failed(val message: String, val revoked: Boolean = false) : Outcome<Nothing>
 }
 
 /**
@@ -40,7 +41,7 @@ abstract class CoreViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Outcome.Failed(userMessage(e))
+                Outcome.Failed(userMessage(e), HostRevoked.isRevokedError(e))
             }
         }
 }
@@ -58,7 +59,8 @@ fun userMessage(e: Throwable): String = when (e) {
     is CoreException.KeyChanged ->
         "This host's key changed. Forget the host and pair it again to connect."
     is CoreException.ReadOnly -> "This pairing is view only."
-    is CoreException.NotPaired -> "This host is not paired any more."
+    is CoreException.NotPaired -> HostRevoked.SENTENCE
+    is CoreException.Refused -> if (HostRevoked.matches(e.detail)) HostRevoked.SENTENCE else sentence(coreText(e), "The host refused the request.")
     is CoreException.NotImplemented -> "This is not available yet."
     is CoreException.Internal -> sentence(coreText(e), "Something went wrong inside the app.")
     is CoreException.Platform ->
@@ -73,5 +75,16 @@ internal fun coreText(e: Throwable): String = errorDetail(e).orEmpty()
 
 private fun sentence(text: String, fallback: String): String {
     val t = text.trim()
-    return if (t.isEmpty()) fallback else t
+    return if (t.isEmpty()) fallback else asSentence(t)
+}
+
+/**
+ * The core writes its sentences in lower case without a full stop (they are also log and
+ * command-line text); on screen they start with a capital and end with a full stop.
+ */
+internal fun asSentence(text: String): String {
+    val t = text.trim()
+    if (t.isEmpty()) return t
+    val capital = t.replaceFirstChar { it.uppercaseChar() }
+    return if (capital.last() in ".!?") capital else "$capital."
 }

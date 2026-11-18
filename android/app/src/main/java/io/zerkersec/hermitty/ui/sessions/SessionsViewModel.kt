@@ -6,6 +6,7 @@ import io.zerkersec.hermitty.core.SessionSummary
 import io.zerkersec.hermitty.ui.app.AppCore
 import io.zerkersec.hermitty.ui.app.CoreSource
 import io.zerkersec.hermitty.ui.app.CoreViewModel
+import io.zerkersec.hermitty.ui.app.HostRevoked
 import io.zerkersec.hermitty.ui.app.Outcome
 import io.zerkersec.hermitty.ui.app.defaultWork
 import kotlinx.coroutines.CoroutineDispatcher
@@ -38,6 +39,8 @@ data class SessionsUiState(
     val role: DeviceRole? = null,
     /** 5.4: a pairing with `key_changed` refuses to connect. */
     val keyChanged: Boolean = false,
+    /** The host no longer knows this device: pair again or remove it ([HostRevoked]). */
+    val revoked: Boolean = false,
     val sessions: List<SessionRow> = emptyList(),
     /** The list could not be read; a plain sentence. */
     val problem: String? = null,
@@ -46,7 +49,7 @@ data class SessionsUiState(
     val gone: Boolean = false,
 ) {
     /** "New session" is offered to read-write and admin roles only (5.4). */
-    val canCreate: Boolean get() = role != null && role != DeviceRole.READ_ONLY && !keyChanged
+    val canCreate: Boolean get() = role != null && role != DeviceRole.READ_ONLY && !keyChanged && !revoked
 }
 
 /** The session list of one host (5.4) over `MobileCore::host` and `MobileCore::sessions`. */
@@ -54,6 +57,8 @@ class SessionsViewModel(
     private val hostId: String,
     core: CoreSource = AppCore,
     hostsChanged: Flow<Unit> = AppCore.hostsChanged,
+    /** Hosts that refused this device as not paired (`HostAlert::Revoked`). */
+    revokedHosts: Flow<Set<String>> = AppCore.revoked,
     private val now: () -> Long = System::currentTimeMillis,
     /** The host was forgotten (the ticket renewal follows the hosts, 7.4). */
     private val onHostsEdited: () -> Unit = AppCore::hostsEdited,
@@ -65,6 +70,15 @@ class SessionsViewModel(
 
     init {
         this.scope.launch { hostsChanged.collect { readHost() } }
+        this.scope.launch {
+            revokedHosts.collect { set ->
+                val isRevoked = hostId in set
+                val was = mutable.value.revoked
+                mutable.update { it.copy(revoked = isRevoked) }
+                // Paired again (the mark is gone): read the sessions.
+                if (was && !isRevoked) refresh()
+            }
+        }
         refresh()
     }
 
@@ -81,10 +95,18 @@ class SessionsViewModel(
                 is Outcome.Ok -> {
                     val t = now()
                     val rows = sortSessions(r.value).map { describe(it, t) }
-                    mutable.update { it.copy(loading = false, refreshing = false, sessions = rows, problem = null) }
+                    mutable.update {
+                        it.copy(loading = false, refreshing = false, sessions = rows, problem = null, revoked = false)
+                    }
                 }
                 is Outcome.Failed -> mutable.update {
-                    it.copy(loading = false, refreshing = false, problem = r.message)
+                    it.copy(
+                        loading = false,
+                        refreshing = false,
+                        problem = r.message,
+                        sessions = if (r.revoked) emptyList() else it.sessions,
+                        revoked = it.revoked || r.revoked,
+                    )
                 }
             }
         }
@@ -116,7 +138,7 @@ class SessionsViewModel(
         }
     }
 
-    /** "Forget host" from the key-changed notice (6.5: forget, then pair again). */
+    /** "Forget host" from the key-changed notice (6.5: forget, then pair again), and "Remove" of a revoked host. */
     fun forgetHost() {
         scope.launch {
             when (val r = attempt { it.forgetHost(hostId, false) }) {

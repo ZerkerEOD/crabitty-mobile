@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.rememberNavController
 import io.zerkersec.hermitty.platform.lock.AppLock
@@ -22,7 +23,10 @@ import io.zerkersec.hermitty.platform.lock.AppLockGate
 import io.zerkersec.hermitty.ui.splash.SplashSeenPrefs
 import io.zerkersec.hermitty.ui.theme.AppTheme
 import io.zerkersec.hermitty.ui.theme.Palette
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The app's only activity: theme, the app lock gate (ANDPLAT's [AppLockGate] over the
@@ -34,6 +38,10 @@ class MainActivity : FragmentActivity() {
     /** Routes from a notification tap, consumed by the composition; empty list = host list. */
     private val pendingLinks = MutableStateFlow<List<String>?>(null)
 
+    /** A notification tap arrived after the start: it wins over reopening the last view. */
+    @Volatile
+    private var linkArrived = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -43,7 +51,13 @@ class MainActivity : FragmentActivity() {
         val splash = SplashSeenPrefs(this)
         val start = Route.start(splash.isSeen())
         // A restored activity keeps its back stack; only a fresh start follows the intent.
-        if (savedInstanceState == null) pendingLinks.value = DeepLink.read(intent)
+        if (savedInstanceState == null) {
+            val link = DeepLink.read(intent)
+            pendingLinks.value = link
+            // 5.9: a fresh start (not a notification tap, not a restored activity) reopens the
+            // session that was on screen when the app went away (`last-view.json`).
+            if (link == null && splash.isSeen()) reopenLastView()
+        }
         val lock = (application as PhoneApplication).lock
 
         setContent {
@@ -61,7 +75,20 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        DeepLink.read(intent)?.let { pendingLinks.value = it }
+        DeepLink.read(intent)?.let {
+            linkArrived = true
+            pendingLinks.value = it
+        }
+    }
+
+    /** Reads the core's last view off the main thread (starting the core may block). */
+    private fun reopenLastView() {
+        lifecycleScope.launch {
+            val view = withContext(Dispatchers.Default) {
+                runCatching { AppCore.core().lastView() }.getOrNull()
+            } ?: return@launch
+            if (!linkArrived) pendingLinks.value = Route.reopen(view.host, view.session)
+        }
     }
 
     override fun onDestroy() {

@@ -77,6 +77,13 @@ sealed class Route(val pattern: String) {
         /** The first screen: the splash once after install, then the host list (5.1). */
         fun start(splashSeen: Boolean): Route = if (splashSeen) Hosts else Splash
 
+        /**
+         * The routes above the host list that reopen the last view (5.9: the session that was
+         * on screen when the app went away); the core's `last_view()` gives [host] and [session].
+         */
+        fun reopen(host: String, session: String): List<String> =
+            listOf(Sessions.of(host), Terminal.of(host, session))
+
         /** Percent-encoding without Android classes, so JVM tests can build routes. */
         internal fun enc(value: String): String = URLEncoder.encode(value, "UTF-8").replace("+", "%20")
     }

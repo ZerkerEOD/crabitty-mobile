@@ -64,6 +64,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.zerkersec.hermitty.brand.Brand
 import io.zerkersec.hermitty.core.ConnState
+import io.zerkersec.hermitty.ui.app.asSentence
 import io.zerkersec.hermitty.core.LayoutSummary
 import io.zerkersec.hermitty.core.LinkInfo
 import io.zerkersec.hermitty.core.MobileCoreInterface
@@ -118,8 +119,10 @@ internal fun TerminalContent(controller: TerminalController, onBack: () -> Unit,
         controller.cursor.collect { vp.inputView.setCursor(it) }
     }
     LaunchedEffect(viewport, state.phase, state.readOnly) {
-        // Focus for hardware keyboards; the soft keyboard waits for a tap (5.5).
-        if (state.phase == TerminalPhase.Attached && !state.readOnly) viewport?.inputView?.requestFocus()
+        // Focus for hardware keyboards; the soft keyboard waits for a tap (5.5). A view-only
+        // session keeps the focus too: typing there is swallowed, and must not reach the
+        // top bar's buttons (Enter would press "Back").
+        if (state.phase == TerminalPhase.Attached) viewport?.inputView?.requestFocus()
     }
     LaunchedEffect(state.readNewOutput, controller) {
         // "Read new output" (14.4): at most one announcement a second.
@@ -455,7 +458,8 @@ private fun PhaseOverlay(state: TerminalUiState, controller: TerminalController,
                 TerminalText.BACK to onBack,
             )
         is TerminalPhase.Ended ->
-            (if (phase.reason.isBlank()) TerminalText.ENDED else "${TerminalText.ENDED}: ${phase.reason}") to
+            // The top bar already says "Session ended": the overlay gives the reason alone.
+            (if (phase.reason.isBlank()) TerminalText.ENDED else asSentence(phase.reason)) to
                 listOf(TerminalText.BACK to onBack)
         TerminalPhase.Attached ->
             if (state.conn == ConnState.Detached) {

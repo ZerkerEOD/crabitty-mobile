@@ -3,6 +3,7 @@ package io.zerkersec.hermitty.ui.terminal
 import io.zerkersec.hermitty.core.ConnState
 import io.zerkersec.hermitty.core.CoreException
 import io.zerkersec.hermitty.core.RouteKind
+import io.zerkersec.hermitty.ui.app.HostRevoked
 import kotlin.math.ceil
 
 /**
@@ -18,6 +19,7 @@ object TerminalText {
     const val PAUSED = "Waiting for a network"
     const val DETACHED = "Detached"
     const val ENDED = "Session ended"
+    const val NOT_PAIRED = "Not paired"
     const val ATTACHING = "Opening the session…"
     const val VIEW_ONLY = "View only"
     const val VIEW_ONLY_DETAIL = "This device can watch this session but not type into it."
@@ -57,6 +59,23 @@ object TerminalText {
     const val TERMINAL_LABEL = "Terminal"
     const val SURFACE_FAILED = "The terminal cannot be drawn on this phone right now."
     const val SESSION_GONE = "This session cannot be reopened from here. Go back and pick it again."
+    const val REVOKED = "This phone is no longer paired with this host. Go back to pair again or to remove the host."
+
+    /**
+     * What a failed attach shows: a host that no longer knows this device cannot be retried
+     * ([HostRevoked]); everything else can.
+     */
+    fun failure(e: Throwable): TerminalPhase.Failed =
+        if (HostRevoked.isRevokedError(e)) TerminalPhase.Failed(REVOKED, canRetry = false)
+        else TerminalPhase.Failed(error(e), canRetry = true)
+
+    /**
+     * The phase after the link ended with [reason] (the core's sentence): the host refusing this
+     * device as not paired is shown as such, not as an ended session.
+     */
+    fun ending(reason: String): TerminalPhase =
+        if (HostRevoked.matches(reason)) TerminalPhase.Failed(REVOKED, canRetry = false)
+        else TerminalPhase.Ended(reason)
 
     fun pasteLines(lines: UInt): String = if (lines == 1u) "Paste 1 line?" else "Paste $lines lines?"
 
@@ -85,7 +104,7 @@ object TerminalText {
         }
         ConnState.Paused -> PAUSED
         ConnState.Detached -> DETACHED
-        is ConnState.Ended -> ENDED
+        is ConnState.Ended -> if (HostRevoked.matches(state.reason)) NOT_PAIRED else ENDED
     }
 
     /** A plain sentence for any failure of a binding call (SHELL-RULES: every call can fail). */

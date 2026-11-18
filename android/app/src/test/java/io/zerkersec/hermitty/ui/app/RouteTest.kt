@@ -43,6 +43,14 @@ class RouteTest {
     }
 
     @Test
+    fun reopenGoesThroughTheSessionListToTheTerminal() {
+        assertEquals(
+            listOf("hosts/$host/sessions", "hosts/$host/sessions/3"),
+            Route.reopen(host, "3"),
+        )
+    }
+
+    @Test
     fun splashOnlyUntilSeen() {
         assertEquals(Route.Splash, Route.start(splashSeen = false))
         assertEquals(Route.Hosts, Route.start(splashSeen = true))
