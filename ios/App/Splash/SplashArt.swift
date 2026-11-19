@@ -4,10 +4,10 @@ import UIKit
 
 /// The splash picture: THE one place to swap it (owner item O9).
 ///
-/// Until the owner approves the avatar animation's licence, no picture ships: `load()` finds
-/// no file, and the splash omits the circle and centres the text (mobile.md 5.1). To add it,
-/// copy the 512 x 512 GIF as `avatar.gif` into `ios/App/Resources/` (bundled with the app's
-/// sources by project.yml); nothing else changes. Decoded with the platform's `CGImageSource`
+/// The picture is `ios/App/Resources/avatar.gif` (512 x 512; a copy of `assets/splash/avatar.gif`,
+/// the owner's artwork under `assets/splash/LICENSE.md`), bundled with the app's sources by
+/// project.yml. When `load()` finds no file, the splash omits the circle and centres the text
+/// (mobile.md 5.1). Decoded with the platform's `CGImageSource`
 /// (no library).
 enum SplashArt {
     static let resourceName = "avatar"

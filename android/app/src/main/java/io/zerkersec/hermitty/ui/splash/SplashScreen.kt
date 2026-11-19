@@ -9,7 +9,6 @@ import android.graphics.drawable.Drawable
 import android.os.Build
 import android.view.View
 import android.widget.ImageView
-import androidx.annotation.RawRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -190,7 +189,7 @@ fun SplashScreen(onFinished: () -> Unit) {
 }
 
 @Composable
-private fun Avatar(@RawRes res: Int) {
+private fun Avatar(asset: String) {
     Box(
         modifier = Modifier
             .size(SplashArt.CIRCLE_DP.dp)
@@ -212,7 +211,7 @@ private fun Avatar(@RawRes res: Int) {
                 ImageView(context).apply {
                     scaleType = ImageView.ScaleType.CENTER_CROP
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                    setImageDrawable(loadAvatar(context, res))
+                    setImageDrawable(loadAvatar(context, asset))
                 }
             },
         )
@@ -220,13 +219,13 @@ private fun Avatar(@RawRes res: Int) {
 }
 
 /** The platform's decoder (5.1): animated on API 28 and later, the first frame before. */
-private fun loadAvatar(context: Context, @RawRes res: Int): Drawable? = try {
+private fun loadAvatar(context: Context, asset: String): Drawable? = try {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-        val drawable = ImageDecoder.decodeDrawable(ImageDecoder.createSource(context.resources, res))
+        val drawable = ImageDecoder.decodeDrawable(ImageDecoder.createSource(context.assets, asset))
         if (drawable is AnimatedImageDrawable) drawable.start()
         drawable
     } else {
-        BitmapFactory.decodeResource(context.resources, res)?.let { BitmapDrawable(context.resources, it) }
+        context.assets.open(asset).use { BitmapFactory.decodeStream(it) }?.let { BitmapDrawable(context.resources, it) }
     }
 } catch (e: Exception) {
     null

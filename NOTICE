@@ -14,5 +14,9 @@ This product includes or links third-party software:
   (https://github.com/notofonts/latin-greek-cyrillic), SIL Open Font License 1.1
   (assets/fonts/OFL.txt).
 
+The splash picture (assets/splash/avatar.gif and its copies) is the artwork of Aaron Sullivan,
+all rights reserved, included with permission and not covered by the Apache-2.0 licence
+(assets/splash/LICENSE.md).
+
 The complete third-party notices of a build are generated for the app's About screen
 (mobile.md 5.8).

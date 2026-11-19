@@ -25,7 +25,7 @@ and O13 of the specification).
 | `android/` | Gradle project: `:core` (Android library: bindings, `NativeSurface`, `jniLibs/<abi>/`, JNA) and `:app` (Compose; flavours `play` and `foss`) | build files and `:core`: integration; app packages: see the `OWNER` files |
 | `ios/` | XcodeGen `project.yml`: targets `App` (SwiftUI) and `NotificationService`, plus `AppTests` and `AppUITests` | `project.yml`: integration; folders: see the `OWNER` files |
 | `assets/fonts` | Noto Sans Mono regular and bold with its licence (OFL-1.1) | MSKEL |
-| `assets/splash` | the splash avatar, after owner item O9 | — |
+| `assets/splash` | the splash avatar (owner's artwork, own licence note) | — |
 | `scripts/` | build glue and guards | integration |
 
 Every package folder holds a one-line `OWNER` file naming the package of spec section 23.2

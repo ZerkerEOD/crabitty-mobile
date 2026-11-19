@@ -2,7 +2,7 @@ package io.zerkersec.hermitty.ui.splash
 
 import io.zerkersec.hermitty.ui.app.Route
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -34,9 +34,9 @@ class SplashTimingTest {
     }
 
     @Test
-    fun withoutArtTheCircleIsOmitted() {
-        // O9 pending: the placeholder is "no picture" (5.1).
-        assertNull(SplashArt.avatar)
+    fun thePictureIsBundled() {
+        // O9: the owner's animation ships as a raw resource (5.1).
+        assertNotNull(SplashArt.avatar)
         assertEquals("splash.seen.v1", SplashSeenPrefs.KEY)
     }
 }

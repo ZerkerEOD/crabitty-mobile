@@ -1,20 +1,18 @@
 package io.zerkersec.hermitty.ui.splash
 
-import androidx.annotation.RawRes
 
 /**
  * The splash picture: the ONE place to change when the art lands (owner item O9, 5.1).
  *
- * Until O9 there is no picture: [avatar] is null, the circle is omitted and the text block is
- * centred (5.1). When the owner approves the avatar's licence:
- *   1. copy `assets/splash/avatar.gif` (512 x 512) to `android/app/src/main/res/raw/splash_avatar.gif`;
- *   2. set `avatar = R.raw.splash_avatar` below (import `io.zerkersec.hermitty.R`).
+ * The picture is the repository's `assets/splash/avatar.gif` (512 x 512; the owner's artwork
+ * under `assets/splash/LICENSE.md`), packed as an APK asset by the app's build file. With
+ * [avatar] null the circle is omitted and the text block is centred (5.1).
  * The GIF is decoded by the platform (`ImageDecoder` / `AnimatedImageDrawable` on API 28 and
  * later, the first frame on API 26 and 27); no new library.
  */
 object SplashArt {
-    @RawRes
-    val avatar: Int? = null
+    /** Path of the picture inside the APK's assets. */
+    val avatar: String? = "splash/avatar.gif"
 
     /** Circle diameter, border and glow of the picture (5.1). */
     const val CIRCLE_DP = 190

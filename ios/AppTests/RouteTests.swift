@@ -111,8 +111,8 @@ final class SplashTests: XCTestCase {
         XCTAssertEqual(SplashTiming.fadeOut, 0.45)
     }
 
-    func testNoPictureShipsUntilTheOwnerAddsIt() {
-        // O9: without avatar.gif in the bundle the splash shows text only.
+    func testWithoutThePictureInABundleNothingLoads() {
+        // The test bundle carries no avatar.gif: the splash would show text only.
         XCTAssertNil(SplashArt.load(bundle: Bundle(for: SplashTests.self)))
     }
 
