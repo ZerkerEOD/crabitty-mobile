@@ -48,7 +48,7 @@ From the repository root the `justfile` has the same as `just android-compile`,
 
 ### The native library
 
-The APK needs `libhermitty_mobile_core.so` for each ABI in `core/src/main/jniLibs/<abi>/`
+The APK needs `libcrabitty_mobile_core.so` for each ABI in `core/src/main/jniLibs/<abi>/`
 (git-ignored). Build it from the Rust repository beside this one:
 
 ```sh
@@ -104,8 +104,8 @@ $ANDROID_HOME/platform-tools/adb logcat --pid="$($ANDROID_HOME/platform-tools/ad
 ```
 
 (`$G :app:installFossDebug` installs in one step.) The core logs only in debug builds, under
-the tag `core`. Instrumented tests run against the same emulator. What can only be checked on a
-device, and what to look at first, is in [FIRST-RUN-CHECKLIST.md](FIRST-RUN-CHECKLIST.md).
+the tag `core`. Instrumented tests run against the same emulator. Some behaviour can only be checked on a
+real device (app lock, push delivery, QR scanning): try those by hand on the first device run.
 
 ## How the parts fit
 

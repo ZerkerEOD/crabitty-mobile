@@ -25,13 +25,13 @@ fileprivate extension RustBuffer {
     }
 
     static func from(_ ptr: UnsafeBufferPointer<UInt8>) -> RustBuffer {
-        try! rustCall { ffi_hermitty_mobile_core_rustbuffer_from_bytes(ForeignBytes(bufferPointer: ptr), $0) }
+        try! rustCall { ffi_crabitty_mobile_core_rustbuffer_from_bytes(ForeignBytes(bufferPointer: ptr), $0) }
     }
 
     // Frees the buffer in place.
     // The buffer must not be used after this is called.
     func deallocate() {
-        try! rustCall { ffi_hermitty_mobile_core_rustbuffer_free(self, $0) }
+        try! rustCall { ffi_crabitty_mobile_core_rustbuffer_free(self, $0) }
     }
 }
 
@@ -327,7 +327,7 @@ private func makeRustCall<T, E: Swift.Error>(
     _ callback: (UnsafeMutablePointer<RustCallStatus>) -> T,
     errorHandler: ((RustBuffer) throws -> E)?
 ) throws -> T {
-    uniffiEnsureHermittyMobileCoreInitialized()
+    uniffiEnsureCrabittyMobileCoreInitialized()
     var callStatus = RustCallStatus.init()
     let returnedVal = callback(&callStatus)
     try uniffiCheckCallStatus(callStatus: callStatus, errorHandler: errorHandler)
@@ -738,7 +738,7 @@ open class AgentsChannel: AgentsChannelProtocol, @unchecked Sendable {
     @_documentation(visibility: private)
 #endif
     public func uniffiCloneHandle() -> UInt64 {
-        return try! rustCall { uniffi_hermitty_mobile_core_fn_clone_agentschannel(self.handle, $0) }
+        return try! rustCall { uniffi_crabitty_mobile_core_fn_clone_agentschannel(self.handle, $0) }
     }
     // No primary constructor declared for this class.
 
@@ -748,7 +748,7 @@ open class AgentsChannel: AgentsChannelProtocol, @unchecked Sendable {
             return
         }
 
-        try! rustCall { uniffi_hermitty_mobile_core_fn_free_agentschannel(handle, $0) }
+        try! rustCall { uniffi_crabitty_mobile_core_fn_free_agentschannel(handle, $0) }
     }
 
     
@@ -760,7 +760,7 @@ open class AgentsChannel: AgentsChannelProtocol, @unchecked Sendable {
 open func canDecide() -> Bool  {
     return try!  FfiConverterBool.lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_agentschannel_can_decide(
+    uniffi_crabitty_mobile_core_fn_method_agentschannel_can_decide(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
@@ -773,7 +773,7 @@ open func canDecide() -> Bool  {
      */
 open func closeChannel()  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_agentschannel_close_channel(
+    uniffi_crabitty_mobile_core_fn_method_agentschannel_close_channel(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 }
@@ -784,7 +784,7 @@ open func closeChannel()  {try! rustCall() {
      */
 open func decide(id: String, allow: Bool)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_agentschannel_decide(
+    uniffi_crabitty_mobile_core_fn_method_agentschannel_decide(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(id),
         FfiConverterBool.lower(allow),uniffiCallStatus
@@ -798,7 +798,7 @@ open func decide(id: String, allow: Bool)throws   {try rustCallWithError(FfiConv
      */
 open func loadMore(agentSession: String)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_agentschannel_load_more(
+    uniffi_crabitty_mobile_core_fn_method_agentschannel_load_more(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(agentSession),uniffiCallStatus
     )
@@ -811,7 +811,7 @@ open func loadMore(agentSession: String)  {try! rustCall() {
 open func pending() -> [PermissionRequest]  {
     return try!  FfiConverterSequenceTypePermissionRequest.lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_agentschannel_pending(
+    uniffi_crabitty_mobile_core_fn_method_agentschannel_pending(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
@@ -822,7 +822,7 @@ open func pending() -> [PermissionRequest]  {
      */
 open func prompt(agentSession: String, text: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_agentschannel_prompt(
+    uniffi_crabitty_mobile_core_fn_method_agentschannel_prompt(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(agentSession),
         FfiConverterString.lower(text),uniffiCallStatus
@@ -836,7 +836,7 @@ open func prompt(agentSession: String, text: String)throws   {try rustCallWithEr
 open func sessions() -> [AgentSession]  {
     return try!  FfiConverterSequenceTypeAgentSession.lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_agentschannel_sessions(
+    uniffi_crabitty_mobile_core_fn_method_agentschannel_sessions(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
@@ -847,7 +847,7 @@ open func sessions() -> [AgentSession]  {
      */
 open func subscribe(agentSession: String)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_agentschannel_subscribe(
+    uniffi_crabitty_mobile_core_fn_method_agentschannel_subscribe(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(agentSession),uniffiCallStatus
     )
@@ -860,7 +860,7 @@ open func subscribe(agentSession: String)  {try! rustCall() {
 open func transcript(agentSession: String) -> [TranscriptEntry]  {
     return try!  FfiConverterSequenceTypeTranscriptEntry.lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_agentschannel_transcript(
+    uniffi_crabitty_mobile_core_fn_method_agentschannel_transcript(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(agentSession),uniffiCallStatus
     )
@@ -872,7 +872,7 @@ open func transcript(agentSession: String) -> [TranscriptEntry]  {
      */
 open func unsubscribe(agentSession: String)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_agentschannel_unsubscribe(
+    uniffi_crabitty_mobile_core_fn_method_agentschannel_unsubscribe(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(agentSession),uniffiCallStatus
     )
@@ -1009,7 +1009,7 @@ open class AgentsEventsImpl: AgentsEvents, @unchecked Sendable {
     @_documentation(visibility: private)
 #endif
     public func uniffiCloneHandle() -> UInt64 {
-        return try! rustCall { uniffi_hermitty_mobile_core_fn_clone_agentsevents(self.handle, $0) }
+        return try! rustCall { uniffi_crabitty_mobile_core_fn_clone_agentsevents(self.handle, $0) }
     }
     // No primary constructor declared for this class.
 
@@ -1019,7 +1019,7 @@ open class AgentsEventsImpl: AgentsEvents, @unchecked Sendable {
             return
         }
 
-        try! rustCall { uniffi_hermitty_mobile_core_fn_free_agentsevents(handle, $0) }
+        try! rustCall { uniffi_crabitty_mobile_core_fn_free_agentsevents(handle, $0) }
     }
 
     
@@ -1030,7 +1030,7 @@ open class AgentsEventsImpl: AgentsEvents, @unchecked Sendable {
      */
 open func onSessions(sessions: [AgentSession])  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_agentsevents_on_sessions(
+    uniffi_crabitty_mobile_core_fn_method_agentsevents_on_sessions(
             self.uniffiCloneHandle(),
         FfiConverterSequenceTypeAgentSession.lower(sessions),uniffiCallStatus
     )
@@ -1045,7 +1045,7 @@ open func onSessions(sessions: [AgentSession])  {try! rustCall() {
      */
 open func onTranscript(agentSession: String, entries: [TranscriptEntry], more: Bool)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_agentsevents_on_transcript(
+    uniffi_crabitty_mobile_core_fn_method_agentsevents_on_transcript(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(agentSession),
         FfiConverterSequenceTypeTranscriptEntry.lower(entries),
@@ -1059,7 +1059,7 @@ open func onTranscript(agentSession: String, entries: [TranscriptEntry], more: B
      */
 open func onPermission(request: PermissionRequest)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_agentsevents_on_permission(
+    uniffi_crabitty_mobile_core_fn_method_agentsevents_on_permission(
             self.uniffiCloneHandle(),
         FfiConverterTypePermissionRequest_lower(request),uniffiCallStatus
     )
@@ -1071,7 +1071,7 @@ open func onPermission(request: PermissionRequest)  {try! rustCall() {
      */
 open func onPermissionClosed(id: String, outcome: PermissionOutcome)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_agentsevents_on_permission_closed(
+    uniffi_crabitty_mobile_core_fn_method_agentsevents_on_permission_closed(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(id),
         FfiConverterTypePermissionOutcome_lower(outcome),uniffiCallStatus
@@ -1085,7 +1085,7 @@ open func onPermissionClosed(id: String, outcome: PermissionOutcome)  {try! rust
      */
 open func onResult(op: String, ok: Bool, message: String)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_agentsevents_on_result(
+    uniffi_crabitty_mobile_core_fn_method_agentsevents_on_result(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(op),
         FfiConverterBool.lower(ok),
@@ -1099,7 +1099,7 @@ open func onResult(op: String, ok: Bool, message: String)  {try! rustCall() {
      */
 open func onClosed(reason: String)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_agentsevents_on_closed(
+    uniffi_crabitty_mobile_core_fn_method_agentsevents_on_closed(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(reason),uniffiCallStatus
     )
@@ -1304,7 +1304,7 @@ fileprivate struct UniffiCallbackInterfaceAgentsEvents {
 }
 
 private func uniffiCallbackInitAgentsEvents() {
-    uniffi_hermitty_mobile_core_fn_init_callback_vtable_agentsevents(UniffiCallbackInterfaceAgentsEvents.vtablePtr)
+    uniffi_crabitty_mobile_core_fn_init_callback_vtable_agentsevents(UniffiCallbackInterfaceAgentsEvents.vtablePtr)
 }
 
 #if swift(>=5.8)
@@ -1433,7 +1433,7 @@ open class CoreEventsImpl: CoreEvents, @unchecked Sendable {
     @_documentation(visibility: private)
 #endif
     public func uniffiCloneHandle() -> UInt64 {
-        return try! rustCall { uniffi_hermitty_mobile_core_fn_clone_coreevents(self.handle, $0) }
+        return try! rustCall { uniffi_crabitty_mobile_core_fn_clone_coreevents(self.handle, $0) }
     }
     // No primary constructor declared for this class.
 
@@ -1443,7 +1443,7 @@ open class CoreEventsImpl: CoreEvents, @unchecked Sendable {
             return
         }
 
-        try! rustCall { uniffi_hermitty_mobile_core_fn_free_coreevents(handle, $0) }
+        try! rustCall { uniffi_crabitty_mobile_core_fn_free_coreevents(handle, $0) }
     }
 
     
@@ -1454,7 +1454,7 @@ open class CoreEventsImpl: CoreEvents, @unchecked Sendable {
      */
 open func onHostsChanged()  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_coreevents_on_hosts_changed(
+    uniffi_crabitty_mobile_core_fn_method_coreevents_on_hosts_changed(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 }
@@ -1465,7 +1465,7 @@ open func onHostsChanged()  {try! rustCall() {
      */
 open func onHostAlert(host: String, alert: HostAlert)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_coreevents_on_host_alert(
+    uniffi_crabitty_mobile_core_fn_method_coreevents_on_host_alert(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(host),
         FfiConverterTypeHostAlert_lower(alert),uniffiCallStatus
@@ -1478,7 +1478,7 @@ open func onHostAlert(host: String, alert: HostAlert)  {try! rustCall() {
      */
 open func onSync(info: SyncInfo)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_coreevents_on_sync(
+    uniffi_crabitty_mobile_core_fn_method_coreevents_on_sync(
             self.uniffiCloneHandle(),
         FfiConverterTypeSyncInfo_lower(info),uniffiCallStatus
     )
@@ -1490,7 +1490,7 @@ open func onSync(info: SyncInfo)  {try! rustCall() {
      */
 open func onLog(level: LogLevel, message: String)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_coreevents_on_log(
+    uniffi_crabitty_mobile_core_fn_method_coreevents_on_log(
             self.uniffiCloneHandle(),
         FfiConverterTypeLogLevel_lower(level),
         FfiConverterString.lower(message),uniffiCallStatus
@@ -1640,7 +1640,7 @@ fileprivate struct UniffiCallbackInterfaceCoreEvents {
 }
 
 private func uniffiCallbackInitCoreEvents() {
-    uniffi_hermitty_mobile_core_fn_init_callback_vtable_coreevents(UniffiCallbackInterfaceCoreEvents.vtablePtr)
+    uniffi_crabitty_mobile_core_fn_init_callback_vtable_coreevents(UniffiCallbackInterfaceCoreEvents.vtablePtr)
 }
 
 #if swift(>=5.8)
@@ -1946,7 +1946,7 @@ open class MobileCore: MobileCoreProtocol, @unchecked Sendable {
     @_documentation(visibility: private)
 #endif
     public func uniffiCloneHandle() -> UInt64 {
-        return try! rustCall { uniffi_hermitty_mobile_core_fn_clone_mobilecore(self.handle, $0) }
+        return try! rustCall { uniffi_crabitty_mobile_core_fn_clone_mobilecore(self.handle, $0) }
     }
     /**
      * Starts the core (no network; 17: ≤ 30 ms on the host).
@@ -1955,7 +1955,7 @@ public convenience init(config: CoreConfig, signer: PlatformSigner, store: Platf
     let handle =
         try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_constructor_mobilecore_new(
+    uniffi_crabitty_mobile_core_fn_constructor_mobilecore_new(
         FfiConverterTypeCoreConfig_lower(config),
         FfiConverterTypePlatformSigner_lower(signer),
         FfiConverterTypePlatformKeyStore_lower(store),
@@ -1972,7 +1972,7 @@ public convenience init(config: CoreConfig, signer: PlatformSigner, store: Platf
             return
         }
 
-        try! rustCall { uniffi_hermitty_mobile_core_fn_free_mobilecore(handle, $0) }
+        try! rustCall { uniffi_crabitty_mobile_core_fn_free_mobilecore(handle, $0) }
     }
 
     
@@ -1985,13 +1985,13 @@ open func agents(host: String, events: AgentsEvents)async throws  -> AgentsChann
     return
         try  await uniffiRustCallAsync(
             rustFutureFunc: {
-                uniffi_hermitty_mobile_core_fn_method_mobilecore_agents(
+                uniffi_crabitty_mobile_core_fn_method_mobilecore_agents(
                         self.uniffiCloneHandle(),FfiConverterString.lower(host),FfiConverterTypeAgentsEvents_lower(events)
                 )
             },
-            pollFunc: ffi_hermitty_mobile_core_rust_future_poll_u64,
-            completeFunc: ffi_hermitty_mobile_core_rust_future_complete_u64,
-            freeFunc: ffi_hermitty_mobile_core_rust_future_free_u64,
+            pollFunc: ffi_crabitty_mobile_core_rust_future_poll_u64,
+            completeFunc: ffi_crabitty_mobile_core_rust_future_complete_u64,
+            freeFunc: ffi_crabitty_mobile_core_rust_future_free_u64,
             liftFunc: FfiConverterTypeAgentsChannel_lift,
             errorHandler: FfiConverterTypeCoreError_lift
         )
@@ -2008,13 +2008,13 @@ open func attach(host: String, options: AttachOptions, events: TerminalEvents)as
     return
         try  await uniffiRustCallAsync(
             rustFutureFunc: {
-                uniffi_hermitty_mobile_core_fn_method_mobilecore_attach(
+                uniffi_crabitty_mobile_core_fn_method_mobilecore_attach(
                         self.uniffiCloneHandle(),FfiConverterString.lower(host),FfiConverterTypeAttachOptions_lower(options),FfiConverterTypeTerminalEvents_lower(events)
                 )
             },
-            pollFunc: ffi_hermitty_mobile_core_rust_future_poll_u64,
-            completeFunc: ffi_hermitty_mobile_core_rust_future_complete_u64,
-            freeFunc: ffi_hermitty_mobile_core_rust_future_free_u64,
+            pollFunc: ffi_crabitty_mobile_core_rust_future_poll_u64,
+            completeFunc: ffi_crabitty_mobile_core_rust_future_complete_u64,
+            freeFunc: ffi_crabitty_mobile_core_rust_future_free_u64,
             liftFunc: FfiConverterTypeTerminalSession_lift,
             errorHandler: FfiConverterTypeCoreError_lift
         )
@@ -2026,7 +2026,7 @@ open func attach(host: String, options: AttachOptions, events: TerminalEvents)as
 open func deviceFingerprint()throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_mobilecore_device_fingerprint(
+    uniffi_crabitty_mobile_core_fn_method_mobilecore_device_fingerprint(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
@@ -2038,7 +2038,7 @@ open func deviceFingerprint()throws  -> String  {
 open func deviceHardware() -> HardwareLevel  {
     return try!  FfiConverterTypeHardwareLevel_lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_mobilecore_device_hardware(
+    uniffi_crabitty_mobile_core_fn_method_mobilecore_device_hardware(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
@@ -2050,7 +2050,7 @@ open func deviceHardware() -> HardwareLevel  {
 open func diagnostics() -> String  {
     return try!  FfiConverterString.lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_mobilecore_diagnostics(
+    uniffi_crabitty_mobile_core_fn_method_mobilecore_diagnostics(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
@@ -2063,13 +2063,13 @@ open func forgetEverything()async throws   {
     return
         try  await uniffiRustCallAsync(
             rustFutureFunc: {
-                uniffi_hermitty_mobile_core_fn_method_mobilecore_forget_everything(
+                uniffi_crabitty_mobile_core_fn_method_mobilecore_forget_everything(
                         self.uniffiCloneHandle()
                 )
             },
-            pollFunc: ffi_hermitty_mobile_core_rust_future_poll_void,
-            completeFunc: ffi_hermitty_mobile_core_rust_future_complete_void,
-            freeFunc: ffi_hermitty_mobile_core_rust_future_free_void,
+            pollFunc: ffi_crabitty_mobile_core_rust_future_poll_void,
+            completeFunc: ffi_crabitty_mobile_core_rust_future_complete_void,
+            freeFunc: ffi_crabitty_mobile_core_rust_future_free_void,
             liftFunc: { $0 },
             errorHandler: FfiConverterTypeCoreError_lift
         )
@@ -2082,13 +2082,13 @@ open func forgetHost(id: String, tellHost: Bool)async throws   {
     return
         try  await uniffiRustCallAsync(
             rustFutureFunc: {
-                uniffi_hermitty_mobile_core_fn_method_mobilecore_forget_host(
+                uniffi_crabitty_mobile_core_fn_method_mobilecore_forget_host(
                         self.uniffiCloneHandle(),FfiConverterString.lower(id),FfiConverterBool.lower(tellHost)
                 )
             },
-            pollFunc: ffi_hermitty_mobile_core_rust_future_poll_void,
-            completeFunc: ffi_hermitty_mobile_core_rust_future_complete_void,
-            freeFunc: ffi_hermitty_mobile_core_rust_future_free_void,
+            pollFunc: ffi_crabitty_mobile_core_rust_future_poll_void,
+            completeFunc: ffi_crabitty_mobile_core_rust_future_complete_void,
+            freeFunc: ffi_crabitty_mobile_core_rust_future_free_void,
             liftFunc: { $0 },
             errorHandler: FfiConverterTypeCoreError_lift
         )
@@ -2100,7 +2100,7 @@ open func forgetHost(id: String, tellHost: Bool)async throws   {
 open func host(id: String) -> HostSummary?  {
     return try!  FfiConverterOptionTypeHostSummary.lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_mobilecore_host(
+    uniffi_crabitty_mobile_core_fn_method_mobilecore_host(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(id),uniffiCallStatus
     )
@@ -2113,7 +2113,7 @@ open func host(id: String) -> HostSummary?  {
 open func hosts() -> [HostSummary]  {
     return try!  FfiConverterSequenceTypeHostSummary.lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_mobilecore_hosts(
+    uniffi_crabitty_mobile_core_fn_method_mobilecore_hosts(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
@@ -2125,7 +2125,7 @@ open func hosts() -> [HostSummary]  {
 open func lastView() -> LastView?  {
     return try!  FfiConverterOptionTypeLastView.lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_mobilecore_last_view(
+    uniffi_crabitty_mobile_core_fn_method_mobilecore_last_view(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
@@ -2138,13 +2138,13 @@ open func missedAlerts()async throws  -> [NotificationContent]  {
     return
         try  await uniffiRustCallAsync(
             rustFutureFunc: {
-                uniffi_hermitty_mobile_core_fn_method_mobilecore_missed_alerts(
+                uniffi_crabitty_mobile_core_fn_method_mobilecore_missed_alerts(
                         self.uniffiCloneHandle()
                 )
             },
-            pollFunc: ffi_hermitty_mobile_core_rust_future_poll_rust_buffer,
-            completeFunc: ffi_hermitty_mobile_core_rust_future_complete_rust_buffer,
-            freeFunc: ffi_hermitty_mobile_core_rust_future_free_rust_buffer,
+            pollFunc: ffi_crabitty_mobile_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_crabitty_mobile_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_crabitty_mobile_core_rust_future_free_rust_buffer,
             liftFunc: FfiConverterSequenceTypeNotificationContent.lift,
             errorHandler: FfiConverterTypeCoreError_lift
         )
@@ -2155,7 +2155,7 @@ open func missedAlerts()async throws  -> [NotificationContent]  {
      */
 open func onBackground()  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_mobilecore_on_background(
+    uniffi_crabitty_mobile_core_fn_method_mobilecore_on_background(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 }
@@ -2166,7 +2166,7 @@ open func onBackground()  {try! rustCall() {
      */
 open func onForeground()  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_mobilecore_on_foreground(
+    uniffi_crabitty_mobile_core_fn_method_mobilecore_on_foreground(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 }
@@ -2177,7 +2177,7 @@ open func onForeground()  {try! rustCall() {
      */
 open func onMemoryWarning()  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_mobilecore_on_memory_warning(
+    uniffi_crabitty_mobile_core_fn_method_mobilecore_on_memory_warning(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 }
@@ -2188,7 +2188,7 @@ open func onMemoryWarning()  {try! rustCall() {
      */
 open func onNetworkChanged(kind: NetworkKind)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_mobilecore_on_network_changed(
+    uniffi_crabitty_mobile_core_fn_method_mobilecore_on_network_changed(
             self.uniffiCloneHandle(),
         FfiConverterTypeNetworkKind_lower(kind),uniffiCallStatus
     )
@@ -2202,13 +2202,13 @@ open func pair(uri: String)async throws  -> HostSummary  {
     return
         try  await uniffiRustCallAsync(
             rustFutureFunc: {
-                uniffi_hermitty_mobile_core_fn_method_mobilecore_pair(
+                uniffi_crabitty_mobile_core_fn_method_mobilecore_pair(
                         self.uniffiCloneHandle(),FfiConverterString.lower(uri)
                 )
             },
-            pollFunc: ffi_hermitty_mobile_core_rust_future_poll_rust_buffer,
-            completeFunc: ffi_hermitty_mobile_core_rust_future_complete_rust_buffer,
-            freeFunc: ffi_hermitty_mobile_core_rust_future_free_rust_buffer,
+            pollFunc: ffi_crabitty_mobile_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_crabitty_mobile_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_crabitty_mobile_core_rust_future_free_rust_buffer,
             liftFunc: FfiConverterTypeHostSummary_lift,
             errorHandler: FfiConverterTypeCoreError_lift
         )
@@ -2221,13 +2221,13 @@ open func pairCheck(endpoint: String, shortCode: String)async throws  -> Fingerp
     return
         try  await uniffiRustCallAsync(
             rustFutureFunc: {
-                uniffi_hermitty_mobile_core_fn_method_mobilecore_pair_check(
+                uniffi_crabitty_mobile_core_fn_method_mobilecore_pair_check(
                         self.uniffiCloneHandle(),FfiConverterString.lower(endpoint),FfiConverterString.lower(shortCode)
                 )
             },
-            pollFunc: ffi_hermitty_mobile_core_rust_future_poll_rust_buffer,
-            completeFunc: ffi_hermitty_mobile_core_rust_future_complete_rust_buffer,
-            freeFunc: ffi_hermitty_mobile_core_rust_future_free_rust_buffer,
+            pollFunc: ffi_crabitty_mobile_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_crabitty_mobile_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_crabitty_mobile_core_rust_future_free_rust_buffer,
             liftFunc: FfiConverterTypeFingerprintCheck_lift,
             errorHandler: FfiConverterTypeCoreError_lift
         )
@@ -2240,13 +2240,13 @@ open func pairConfirmed(endpoint: String, shortCode: String, keyId: String)async
     return
         try  await uniffiRustCallAsync(
             rustFutureFunc: {
-                uniffi_hermitty_mobile_core_fn_method_mobilecore_pair_confirmed(
+                uniffi_crabitty_mobile_core_fn_method_mobilecore_pair_confirmed(
                         self.uniffiCloneHandle(),FfiConverterString.lower(endpoint),FfiConverterString.lower(shortCode),FfiConverterString.lower(keyId)
                 )
             },
-            pollFunc: ffi_hermitty_mobile_core_rust_future_poll_rust_buffer,
-            completeFunc: ffi_hermitty_mobile_core_rust_future_complete_rust_buffer,
-            freeFunc: ffi_hermitty_mobile_core_rust_future_free_rust_buffer,
+            pollFunc: ffi_crabitty_mobile_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_crabitty_mobile_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_crabitty_mobile_core_rust_future_free_rust_buffer,
             liftFunc: FfiConverterTypeHostSummary_lift,
             errorHandler: FfiConverterTypeCoreError_lift
         )
@@ -2259,13 +2259,13 @@ open func pushRegister(registration: PushRegistration)async throws   {
     return
         try  await uniffiRustCallAsync(
             rustFutureFunc: {
-                uniffi_hermitty_mobile_core_fn_method_mobilecore_push_register(
+                uniffi_crabitty_mobile_core_fn_method_mobilecore_push_register(
                         self.uniffiCloneHandle(),FfiConverterTypePushRegistration_lower(registration)
                 )
             },
-            pollFunc: ffi_hermitty_mobile_core_rust_future_poll_void,
-            completeFunc: ffi_hermitty_mobile_core_rust_future_complete_void,
-            freeFunc: ffi_hermitty_mobile_core_rust_future_free_void,
+            pollFunc: ffi_crabitty_mobile_core_rust_future_poll_void,
+            completeFunc: ffi_crabitty_mobile_core_rust_future_complete_void,
+            freeFunc: ffi_crabitty_mobile_core_rust_future_free_void,
             liftFunc: { $0 },
             errorHandler: FfiConverterTypeCoreError_lift
         )
@@ -2278,13 +2278,13 @@ open func pushUnregister()async throws   {
     return
         try  await uniffiRustCallAsync(
             rustFutureFunc: {
-                uniffi_hermitty_mobile_core_fn_method_mobilecore_push_unregister(
+                uniffi_crabitty_mobile_core_fn_method_mobilecore_push_unregister(
                         self.uniffiCloneHandle()
                 )
             },
-            pollFunc: ffi_hermitty_mobile_core_rust_future_poll_void,
-            completeFunc: ffi_hermitty_mobile_core_rust_future_complete_void,
-            freeFunc: ffi_hermitty_mobile_core_rust_future_free_void,
+            pollFunc: ffi_crabitty_mobile_core_rust_future_poll_void,
+            completeFunc: ffi_crabitty_mobile_core_rust_future_complete_void,
+            freeFunc: ffi_crabitty_mobile_core_rust_future_free_void,
             liftFunc: { $0 },
             errorHandler: FfiConverterTypeCoreError_lift
         )
@@ -2298,7 +2298,7 @@ open func pushUnregister()async throws   {
 open func pushVapidKey(host: String) -> String?  {
     return try!  FfiConverterOptionString.lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_mobilecore_push_vapid_key(
+    uniffi_crabitty_mobile_core_fn_method_mobilecore_push_vapid_key(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(host),uniffiCallStatus
     )
@@ -2313,13 +2313,13 @@ open func relayPushInfo()async throws  -> RelayPushInfo  {
     return
         try  await uniffiRustCallAsync(
             rustFutureFunc: {
-                uniffi_hermitty_mobile_core_fn_method_mobilecore_relay_push_info(
+                uniffi_crabitty_mobile_core_fn_method_mobilecore_relay_push_info(
                         self.uniffiCloneHandle()
                 )
             },
-            pollFunc: ffi_hermitty_mobile_core_rust_future_poll_rust_buffer,
-            completeFunc: ffi_hermitty_mobile_core_rust_future_complete_rust_buffer,
-            freeFunc: ffi_hermitty_mobile_core_rust_future_free_rust_buffer,
+            pollFunc: ffi_crabitty_mobile_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_crabitty_mobile_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_crabitty_mobile_core_rust_future_free_rust_buffer,
             liftFunc: FfiConverterTypeRelayPushInfo_lift,
             errorHandler: FfiConverterTypeCoreError_lift
         )
@@ -2332,13 +2332,13 @@ open func renewTickets()async throws  -> RenewReport  {
     return
         try  await uniffiRustCallAsync(
             rustFutureFunc: {
-                uniffi_hermitty_mobile_core_fn_method_mobilecore_renew_tickets(
+                uniffi_crabitty_mobile_core_fn_method_mobilecore_renew_tickets(
                         self.uniffiCloneHandle()
                 )
             },
-            pollFunc: ffi_hermitty_mobile_core_rust_future_poll_rust_buffer,
-            completeFunc: ffi_hermitty_mobile_core_rust_future_complete_rust_buffer,
-            freeFunc: ffi_hermitty_mobile_core_rust_future_free_rust_buffer,
+            pollFunc: ffi_crabitty_mobile_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_crabitty_mobile_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_crabitty_mobile_core_rust_future_free_rust_buffer,
             liftFunc: FfiConverterTypeRenewReport_lift,
             errorHandler: FfiConverterTypeCoreError_lift
         )
@@ -2351,13 +2351,13 @@ open func sessions(host: String)async throws  -> [SessionSummary]  {
     return
         try  await uniffiRustCallAsync(
             rustFutureFunc: {
-                uniffi_hermitty_mobile_core_fn_method_mobilecore_sessions(
+                uniffi_crabitty_mobile_core_fn_method_mobilecore_sessions(
                         self.uniffiCloneHandle(),FfiConverterString.lower(host)
                 )
             },
-            pollFunc: ffi_hermitty_mobile_core_rust_future_poll_rust_buffer,
-            completeFunc: ffi_hermitty_mobile_core_rust_future_complete_rust_buffer,
-            freeFunc: ffi_hermitty_mobile_core_rust_future_free_rust_buffer,
+            pollFunc: ffi_crabitty_mobile_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_crabitty_mobile_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_crabitty_mobile_core_rust_future_free_rust_buffer,
             liftFunc: FfiConverterSequenceTypeSessionSummary.lift,
             errorHandler: FfiConverterTypeCoreError_lift
         )
@@ -2368,7 +2368,7 @@ open func sessions(host: String)async throws  -> [SessionSummary]  {
      */
 open func setHostLabel(id: String, label: String?)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_mobilecore_set_host_label(
+    uniffi_crabitty_mobile_core_fn_method_mobilecore_set_host_label(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(id),
         FfiConverterOptionString.lower(label),uniffiCallStatus
@@ -2381,7 +2381,7 @@ open func setHostLabel(id: String, label: String?)throws   {try rustCallWithErro
      */
 open func setHostPush(host: String, on: Bool)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_mobilecore_set_host_push(
+    uniffi_crabitty_mobile_core_fn_method_mobilecore_set_host_push(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(host),
         FfiConverterBool.lower(on),uniffiCallStatus
@@ -2396,13 +2396,13 @@ open func setRelayUrl(url: String?)async throws   {
     return
         try  await uniffiRustCallAsync(
             rustFutureFunc: {
-                uniffi_hermitty_mobile_core_fn_method_mobilecore_set_relay_url(
+                uniffi_crabitty_mobile_core_fn_method_mobilecore_set_relay_url(
                         self.uniffiCloneHandle(),FfiConverterOptionString.lower(url)
                 )
             },
-            pollFunc: ffi_hermitty_mobile_core_rust_future_poll_void,
-            completeFunc: ffi_hermitty_mobile_core_rust_future_complete_void,
-            freeFunc: ffi_hermitty_mobile_core_rust_future_free_void,
+            pollFunc: ffi_crabitty_mobile_core_rust_future_poll_void,
+            completeFunc: ffi_crabitty_mobile_core_rust_future_complete_void,
+            freeFunc: ffi_crabitty_mobile_core_rust_future_free_void,
             liftFunc: { $0 },
             errorHandler: FfiConverterTypeCoreError_lift
         )
@@ -2413,7 +2413,7 @@ open func setRelayUrl(url: String?)async throws   {
      */
 open func setRoutePref(id: String, pref: RoutePref)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_mobilecore_set_route_pref(
+    uniffi_crabitty_mobile_core_fn_method_mobilecore_set_route_pref(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(id),
         FfiConverterTypeRoutePref_lower(pref),uniffiCallStatus
@@ -2428,13 +2428,13 @@ open func setSyncUrl(url: String?)async throws   {
     return
         try  await uniffiRustCallAsync(
             rustFutureFunc: {
-                uniffi_hermitty_mobile_core_fn_method_mobilecore_set_sync_url(
+                uniffi_crabitty_mobile_core_fn_method_mobilecore_set_sync_url(
                         self.uniffiCloneHandle(),FfiConverterOptionString.lower(url)
                 )
             },
-            pollFunc: ffi_hermitty_mobile_core_rust_future_poll_void,
-            completeFunc: ffi_hermitty_mobile_core_rust_future_complete_void,
-            freeFunc: ffi_hermitty_mobile_core_rust_future_free_void,
+            pollFunc: ffi_crabitty_mobile_core_rust_future_poll_void,
+            completeFunc: ffi_crabitty_mobile_core_rust_future_complete_void,
+            freeFunc: ffi_crabitty_mobile_core_rust_future_free_void,
             liftFunc: { $0 },
             errorHandler: FfiConverterTypeCoreError_lift
         )
@@ -2446,7 +2446,7 @@ open func setSyncUrl(url: String?)async throws   {
 open func settings() -> Settings  {
     return try!  FfiConverterTypeSettings_lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_mobilecore_settings(
+    uniffi_crabitty_mobile_core_fn_method_mobilecore_settings(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
@@ -2457,7 +2457,7 @@ open func settings() -> Settings  {
      */
 open func shutdown()  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_mobilecore_shutdown(
+    uniffi_crabitty_mobile_core_fn_method_mobilecore_shutdown(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 }
@@ -2469,7 +2469,7 @@ open func shutdown()  {try! rustCall() {
 open func syncInfo() -> SyncInfo  {
     return try!  FfiConverterTypeSyncInfo_lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_mobilecore_sync_info(
+    uniffi_crabitty_mobile_core_fn_method_mobilecore_sync_info(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
@@ -2482,13 +2482,13 @@ open func syncJoin(uri: String)async throws  -> SyncInfo  {
     return
         try  await uniffiRustCallAsync(
             rustFutureFunc: {
-                uniffi_hermitty_mobile_core_fn_method_mobilecore_sync_join(
+                uniffi_crabitty_mobile_core_fn_method_mobilecore_sync_join(
                         self.uniffiCloneHandle(),FfiConverterString.lower(uri)
                 )
             },
-            pollFunc: ffi_hermitty_mobile_core_rust_future_poll_rust_buffer,
-            completeFunc: ffi_hermitty_mobile_core_rust_future_complete_rust_buffer,
-            freeFunc: ffi_hermitty_mobile_core_rust_future_free_rust_buffer,
+            pollFunc: ffi_crabitty_mobile_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_crabitty_mobile_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_crabitty_mobile_core_rust_future_free_rust_buffer,
             liftFunc: FfiConverterTypeSyncInfo_lift,
             errorHandler: FfiConverterTypeCoreError_lift
         )
@@ -2499,7 +2499,7 @@ open func syncJoin(uri: String)async throws  -> SyncInfo  {
      */
 open func syncLeave()throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_mobilecore_sync_leave(
+    uniffi_crabitty_mobile_core_fn_method_mobilecore_sync_leave(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 }
@@ -2512,13 +2512,13 @@ open func syncNow()async throws  -> SyncInfo  {
     return
         try  await uniffiRustCallAsync(
             rustFutureFunc: {
-                uniffi_hermitty_mobile_core_fn_method_mobilecore_sync_now(
+                uniffi_crabitty_mobile_core_fn_method_mobilecore_sync_now(
                         self.uniffiCloneHandle()
                 )
             },
-            pollFunc: ffi_hermitty_mobile_core_rust_future_poll_rust_buffer,
-            completeFunc: ffi_hermitty_mobile_core_rust_future_complete_rust_buffer,
-            freeFunc: ffi_hermitty_mobile_core_rust_future_free_rust_buffer,
+            pollFunc: ffi_crabitty_mobile_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_crabitty_mobile_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_crabitty_mobile_core_rust_future_free_rust_buffer,
             liftFunc: FfiConverterTypeSyncInfo_lift,
             errorHandler: FfiConverterTypeCoreError_lift
         )
@@ -2530,7 +2530,7 @@ open func syncNow()async throws  -> SyncInfo  {
 open func themes() -> [ThemeInfo]  {
     return try!  FfiConverterSequenceTypeThemeInfo.lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_mobilecore_themes(
+    uniffi_crabitty_mobile_core_fn_method_mobilecore_themes(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
@@ -2541,7 +2541,7 @@ open func themes() -> [ThemeInfo]  {
      */
 open func updateSettings(settings: Settings)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_mobilecore_update_settings(
+    uniffi_crabitty_mobile_core_fn_method_mobilecore_update_settings(
             self.uniffiCloneHandle(),
         FfiConverterTypeSettings_lower(settings),uniffiCallStatus
     )
@@ -2554,7 +2554,7 @@ open func updateSettings(settings: Settings)throws   {try rustCallWithError(FfiC
 open func webpushKeys()throws  -> WebPushKeys  {
     return try  FfiConverterTypeWebPushKeys_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_mobilecore_webpush_keys(
+    uniffi_crabitty_mobile_core_fn_method_mobilecore_webpush_keys(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
@@ -2676,7 +2676,7 @@ open class PlatformKeyStoreImpl: PlatformKeyStore, @unchecked Sendable {
     @_documentation(visibility: private)
 #endif
     public func uniffiCloneHandle() -> UInt64 {
-        return try! rustCall { uniffi_hermitty_mobile_core_fn_clone_platformkeystore(self.handle, $0) }
+        return try! rustCall { uniffi_crabitty_mobile_core_fn_clone_platformkeystore(self.handle, $0) }
     }
     // No primary constructor declared for this class.
 
@@ -2686,7 +2686,7 @@ open class PlatformKeyStoreImpl: PlatformKeyStore, @unchecked Sendable {
             return
         }
 
-        try! rustCall { uniffi_hermitty_mobile_core_fn_free_platformkeystore(handle, $0) }
+        try! rustCall { uniffi_crabitty_mobile_core_fn_free_platformkeystore(handle, $0) }
     }
 
     
@@ -2698,7 +2698,7 @@ open class PlatformKeyStoreImpl: PlatformKeyStore, @unchecked Sendable {
 open func get(service: String, name: String)throws  -> String?  {
     return try  FfiConverterOptionString.lift(try rustCallWithError(FfiConverterTypePlatformError_lift) {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_platformkeystore_get(
+    uniffi_crabitty_mobile_core_fn_method_platformkeystore_get(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(service),
         FfiConverterString.lower(name),uniffiCallStatus
@@ -2711,7 +2711,7 @@ open func get(service: String, name: String)throws  -> String?  {
      */
 open func set(service: String, name: String, value: String)throws   {try rustCallWithError(FfiConverterTypePlatformError_lift) {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_platformkeystore_set(
+    uniffi_crabitty_mobile_core_fn_method_platformkeystore_set(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(service),
         FfiConverterString.lower(name),
@@ -2725,7 +2725,7 @@ open func set(service: String, name: String, value: String)throws   {try rustCal
      */
 open func delete(service: String, name: String)throws   {try rustCallWithError(FfiConverterTypePlatformError_lift) {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_platformkeystore_delete(
+    uniffi_crabitty_mobile_core_fn_method_platformkeystore_delete(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(service),
         FfiConverterString.lower(name),uniffiCallStatus
@@ -2739,7 +2739,7 @@ open func delete(service: String, name: String)throws   {try rustCallWithError(F
 open func purge(service: String)throws  -> UInt32  {
     return try  FfiConverterUInt32.lift(try rustCallWithError(FfiConverterTypePlatformError_lift) {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_platformkeystore_purge(
+    uniffi_crabitty_mobile_core_fn_method_platformkeystore_purge(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(service),uniffiCallStatus
     )
@@ -2898,7 +2898,7 @@ fileprivate struct UniffiCallbackInterfacePlatformKeyStore {
 }
 
 private func uniffiCallbackInitPlatformKeyStore() {
-    uniffi_hermitty_mobile_core_fn_init_callback_vtable_platformkeystore(UniffiCallbackInterfacePlatformKeyStore.vtablePtr)
+    uniffi_crabitty_mobile_core_fn_init_callback_vtable_platformkeystore(UniffiCallbackInterfacePlatformKeyStore.vtablePtr)
 }
 
 #if swift(>=5.8)
@@ -3027,7 +3027,7 @@ open class PlatformSignerImpl: PlatformSigner, @unchecked Sendable {
     @_documentation(visibility: private)
 #endif
     public func uniffiCloneHandle() -> UInt64 {
-        return try! rustCall { uniffi_hermitty_mobile_core_fn_clone_platformsigner(self.handle, $0) }
+        return try! rustCall { uniffi_crabitty_mobile_core_fn_clone_platformsigner(self.handle, $0) }
     }
     // No primary constructor declared for this class.
 
@@ -3037,7 +3037,7 @@ open class PlatformSignerImpl: PlatformSigner, @unchecked Sendable {
             return
         }
 
-        try! rustCall { uniffi_hermitty_mobile_core_fn_free_platformsigner(handle, $0) }
+        try! rustCall { uniffi_crabitty_mobile_core_fn_free_platformsigner(handle, $0) }
     }
 
     
@@ -3049,7 +3049,7 @@ open class PlatformSignerImpl: PlatformSigner, @unchecked Sendable {
 open func ensureKey(alias: String)throws  -> Data  {
     return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypePlatformError_lift) {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_platformsigner_ensure_key(
+    uniffi_crabitty_mobile_core_fn_method_platformsigner_ensure_key(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(alias),uniffiCallStatus
     )
@@ -3062,7 +3062,7 @@ open func ensureKey(alias: String)throws  -> Data  {
 open func sign(alias: String, message: Data)throws  -> Data  {
     return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypePlatformError_lift) {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_platformsigner_sign(
+    uniffi_crabitty_mobile_core_fn_method_platformsigner_sign(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(alias),
         FfiConverterData.lower(message),uniffiCallStatus
@@ -3075,7 +3075,7 @@ open func sign(alias: String, message: Data)throws  -> Data  {
      */
 open func deleteKey(alias: String)throws   {try rustCallWithError(FfiConverterTypePlatformError_lift) {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_platformsigner_delete_key(
+    uniffi_crabitty_mobile_core_fn_method_platformsigner_delete_key(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(alias),uniffiCallStatus
     )
@@ -3088,7 +3088,7 @@ open func deleteKey(alias: String)throws   {try rustCallWithError(FfiConverterTy
 open func hardwareLevel(alias: String) -> HardwareLevel  {
     return try!  FfiConverterTypeHardwareLevel_lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_platformsigner_hardware_level(
+    uniffi_crabitty_mobile_core_fn_method_platformsigner_hardware_level(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(alias),uniffiCallStatus
     )
@@ -3240,7 +3240,7 @@ fileprivate struct UniffiCallbackInterfacePlatformSigner {
 }
 
 private func uniffiCallbackInitPlatformSigner() {
-    uniffi_hermitty_mobile_core_fn_init_callback_vtable_platformsigner(UniffiCallbackInterfacePlatformSigner.vtablePtr)
+    uniffi_crabitty_mobile_core_fn_init_callback_vtable_platformsigner(UniffiCallbackInterfacePlatformSigner.vtablePtr)
 }
 
 #if swift(>=5.8)
@@ -3354,7 +3354,7 @@ open class PlatformTrustImpl: PlatformTrust, @unchecked Sendable {
     @_documentation(visibility: private)
 #endif
     public func uniffiCloneHandle() -> UInt64 {
-        return try! rustCall { uniffi_hermitty_mobile_core_fn_clone_platformtrust(self.handle, $0) }
+        return try! rustCall { uniffi_crabitty_mobile_core_fn_clone_platformtrust(self.handle, $0) }
     }
     // No primary constructor declared for this class.
 
@@ -3364,7 +3364,7 @@ open class PlatformTrustImpl: PlatformTrust, @unchecked Sendable {
             return
         }
 
-        try! rustCall { uniffi_hermitty_mobile_core_fn_free_platformtrust(handle, $0) }
+        try! rustCall { uniffi_crabitty_mobile_core_fn_free_platformtrust(handle, $0) }
     }
 
     
@@ -3375,7 +3375,7 @@ open class PlatformTrustImpl: PlatformTrust, @unchecked Sendable {
      */
 open func verifyChain(host: String, chain: [Data])throws   {try rustCallWithError(FfiConverterTypePlatformError_lift) {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_platformtrust_verify_chain(
+    uniffi_crabitty_mobile_core_fn_method_platformtrust_verify_chain(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(host),
         FfiConverterSequenceData.lower(chain),uniffiCallStatus
@@ -3454,7 +3454,7 @@ fileprivate struct UniffiCallbackInterfacePlatformTrust {
 }
 
 private func uniffiCallbackInitPlatformTrust() {
-    uniffi_hermitty_mobile_core_fn_init_callback_vtable_platformtrust(UniffiCallbackInterfacePlatformTrust.vtablePtr)
+    uniffi_crabitty_mobile_core_fn_init_callback_vtable_platformtrust(UniffiCallbackInterfacePlatformTrust.vtablePtr)
 }
 
 #if swift(>=5.8)
@@ -3588,7 +3588,7 @@ open class RenderSurface: RenderSurfaceProtocol, @unchecked Sendable {
     @_documentation(visibility: private)
 #endif
     public func uniffiCloneHandle() -> UInt64 {
-        return try! rustCall { uniffi_hermitty_mobile_core_fn_clone_rendersurface(self.handle, $0) }
+        return try! rustCall { uniffi_crabitty_mobile_core_fn_clone_rendersurface(self.handle, $0) }
     }
     // No primary constructor declared for this class.
 
@@ -3598,7 +3598,7 @@ open class RenderSurface: RenderSurfaceProtocol, @unchecked Sendable {
             return
         }
 
-        try! rustCall { uniffi_hermitty_mobile_core_fn_free_rendersurface(handle, $0) }
+        try! rustCall { uniffi_crabitty_mobile_core_fn_free_rendersurface(handle, $0) }
     }
 
     
@@ -3609,7 +3609,7 @@ open class RenderSurface: RenderSurfaceProtocol, @unchecked Sendable {
 public static func android(window: UInt64, widthPx: UInt32, heightPx: UInt32, scale: Float)throws  -> RenderSurface  {
     return try  FfiConverterTypeRenderSurface_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_constructor_rendersurface_android(
+    uniffi_crabitty_mobile_core_fn_constructor_rendersurface_android(
         FfiConverterUInt64.lower(window),
         FfiConverterUInt32.lower(widthPx),
         FfiConverterUInt32.lower(heightPx),
@@ -3624,7 +3624,7 @@ public static func android(window: UInt64, widthPx: UInt32, heightPx: UInt32, sc
 public static func ios(layer: UInt64, widthPx: UInt32, heightPx: UInt32, scale: Float)throws  -> RenderSurface  {
     return try  FfiConverterTypeRenderSurface_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_constructor_rendersurface_ios(
+    uniffi_crabitty_mobile_core_fn_constructor_rendersurface_ios(
         FfiConverterUInt64.lower(layer),
         FfiConverterUInt32.lower(widthPx),
         FfiConverterUInt32.lower(heightPx),
@@ -3641,7 +3641,7 @@ public static func ios(layer: UInt64, widthPx: UInt32, heightPx: UInt32, scale: 
 open func backend() -> String  {
     return try!  FfiConverterString.lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_rendersurface_backend(
+    uniffi_crabitty_mobile_core_fn_method_rendersurface_backend(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
@@ -3652,7 +3652,7 @@ open func backend() -> String  {
      */
 open func release()  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_rendersurface_release(
+    uniffi_crabitty_mobile_core_fn_method_rendersurface_release(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 }
@@ -3663,7 +3663,7 @@ open func release()  {try! rustCall() {
      */
 open func resize(widthPx: UInt32, heightPx: UInt32, scale: Float)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_rendersurface_resize(
+    uniffi_crabitty_mobile_core_fn_method_rendersurface_resize(
             self.uniffiCloneHandle(),
         FfiConverterUInt32.lower(widthPx),
         FfiConverterUInt32.lower(heightPx),
@@ -3677,7 +3677,7 @@ open func resize(widthPx: UInt32, heightPx: UInt32, scale: Float)  {try! rustCal
      */
 open func setVisible(visible: Bool)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_rendersurface_set_visible(
+    uniffi_crabitty_mobile_core_fn_method_rendersurface_set_visible(
             self.uniffiCloneHandle(),
         FfiConverterBool.lower(visible),uniffiCallStatus
     )
@@ -3689,7 +3689,7 @@ open func setVisible(visible: Bool)  {try! rustCall() {
      */
 open func vsync(frameTimeNanos: UInt64)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_rendersurface_vsync(
+    uniffi_crabitty_mobile_core_fn_method_rendersurface_vsync(
             self.uniffiCloneHandle(),
         FfiConverterUInt64.lower(frameTimeNanos),uniffiCallStatus
     )
@@ -3842,7 +3842,7 @@ open class TerminalEventsImpl: TerminalEvents, @unchecked Sendable {
     @_documentation(visibility: private)
 #endif
     public func uniffiCloneHandle() -> UInt64 {
-        return try! rustCall { uniffi_hermitty_mobile_core_fn_clone_terminalevents(self.handle, $0) }
+        return try! rustCall { uniffi_crabitty_mobile_core_fn_clone_terminalevents(self.handle, $0) }
     }
     // No primary constructor declared for this class.
 
@@ -3852,7 +3852,7 @@ open class TerminalEventsImpl: TerminalEvents, @unchecked Sendable {
             return
         }
 
-        try! rustCall { uniffi_hermitty_mobile_core_fn_free_terminalevents(handle, $0) }
+        try! rustCall { uniffi_crabitty_mobile_core_fn_free_terminalevents(handle, $0) }
     }
 
     
@@ -3863,7 +3863,7 @@ open class TerminalEventsImpl: TerminalEvents, @unchecked Sendable {
      */
 open func onState(state: ConnState)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalevents_on_state(
+    uniffi_crabitty_mobile_core_fn_method_terminalevents_on_state(
             self.uniffiCloneHandle(),
         FfiConverterTypeConnState_lower(state),uniffiCallStatus
     )
@@ -3875,7 +3875,7 @@ open func onState(state: ConnState)  {try! rustCall() {
      */
 open func onLayout(layout: LayoutSummary)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalevents_on_layout(
+    uniffi_crabitty_mobile_core_fn_method_terminalevents_on_layout(
             self.uniffiCloneHandle(),
         FfiConverterTypeLayoutSummary_lower(layout),uniffiCallStatus
     )
@@ -3887,7 +3887,7 @@ open func onLayout(layout: LayoutSummary)  {try! rustCall() {
      */
 open func onTitle(title: String)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalevents_on_title(
+    uniffi_crabitty_mobile_core_fn_method_terminalevents_on_title(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(title),uniffiCallStatus
     )
@@ -3899,7 +3899,7 @@ open func onTitle(title: String)  {try! rustCall() {
      */
 open func onBell()  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalevents_on_bell(
+    uniffi_crabitty_mobile_core_fn_method_terminalevents_on_bell(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 }
@@ -3910,7 +3910,7 @@ open func onBell()  {try! rustCall() {
      */
 open func onCursor(rect: Rect)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalevents_on_cursor(
+    uniffi_crabitty_mobile_core_fn_method_terminalevents_on_cursor(
             self.uniffiCloneHandle(),
         FfiConverterTypeRect_lower(rect),uniffiCallStatus
     )
@@ -3924,7 +3924,7 @@ open func onCursor(rect: Rect)  {try! rustCall() {
      */
 open func onSelection(selection: SelectionInfo?)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalevents_on_selection(
+    uniffi_crabitty_mobile_core_fn_method_terminalevents_on_selection(
             self.uniffiCloneHandle(),
         FfiConverterOptionTypeSelectionInfo.lower(selection),uniffiCallStatus
     )
@@ -3939,7 +3939,7 @@ open func onSelection(selection: SelectionInfo?)  {try! rustCall() {
      */
 open func onClipboard(request: ClipboardRequest)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalevents_on_clipboard(
+    uniffi_crabitty_mobile_core_fn_method_terminalevents_on_clipboard(
             self.uniffiCloneHandle(),
         FfiConverterTypeClipboardRequest_lower(request),uniffiCallStatus
     )
@@ -3951,7 +3951,7 @@ open func onClipboard(request: ClipboardRequest)  {try! rustCall() {
      */
 open func onPrompt(prompt: PromptInfo)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalevents_on_prompt(
+    uniffi_crabitty_mobile_core_fn_method_terminalevents_on_prompt(
             self.uniffiCloneHandle(),
         FfiConverterTypePromptInfo_lower(prompt),uniffiCallStatus
     )
@@ -3963,7 +3963,7 @@ open func onPrompt(prompt: PromptInfo)  {try! rustCall() {
      */
 open func onEnded(reason: String)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalevents_on_ended(
+    uniffi_crabitty_mobile_core_fn_method_terminalevents_on_ended(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(reason),uniffiCallStatus
     )
@@ -4228,7 +4228,7 @@ fileprivate struct UniffiCallbackInterfaceTerminalEvents {
 }
 
 private func uniffiCallbackInitTerminalEvents() {
-    uniffi_hermitty_mobile_core_fn_init_callback_vtable_terminalevents(UniffiCallbackInterfaceTerminalEvents.vtablePtr)
+    uniffi_crabitty_mobile_core_fn_init_callback_vtable_terminalevents(UniffiCallbackInterfaceTerminalEvents.vtablePtr)
 }
 
 #if swift(>=5.8)
@@ -4499,7 +4499,7 @@ open class TerminalSession: TerminalSessionProtocol, @unchecked Sendable {
     @_documentation(visibility: private)
 #endif
     public func uniffiCloneHandle() -> UInt64 {
-        return try! rustCall { uniffi_hermitty_mobile_core_fn_clone_terminalsession(self.handle, $0) }
+        return try! rustCall { uniffi_crabitty_mobile_core_fn_clone_terminalsession(self.handle, $0) }
     }
     // No primary constructor declared for this class.
 
@@ -4509,7 +4509,7 @@ open class TerminalSession: TerminalSessionProtocol, @unchecked Sendable {
             return
         }
 
-        try! rustCall { uniffi_hermitty_mobile_core_fn_free_terminalsession(handle, $0) }
+        try! rustCall { uniffi_crabitty_mobile_core_fn_free_terminalsession(handle, $0) }
     }
 
     
@@ -4521,7 +4521,7 @@ open class TerminalSession: TerminalSessionProtocol, @unchecked Sendable {
      */
 open func allowClipboard(allow: Bool)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_allow_clipboard(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_allow_clipboard(
             self.uniffiCloneHandle(),
         FfiConverterBool.lower(allow),uniffiCallStatus
     )
@@ -4533,7 +4533,7 @@ open func allowClipboard(allow: Bool)  {try! rustCall() {
      */
 open func answerPrompt(id: UInt64, accept: Bool)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_answer_prompt(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_answer_prompt(
             self.uniffiCloneHandle(),
         FfiConverterUInt64.lower(id),
         FfiConverterBool.lower(accept),uniffiCallStatus
@@ -4546,7 +4546,7 @@ open func answerPrompt(id: UInt64, accept: Bool)  {try! rustCall() {
      */
 open func attachSurface(surface: RenderSurface)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_attach_surface(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_attach_surface(
             self.uniffiCloneHandle(),
         FfiConverterTypeRenderSurface_lower(surface),uniffiCallStatus
     )
@@ -4558,7 +4558,7 @@ open func attachSurface(surface: RenderSurface)throws   {try rustCallWithError(F
      */
 open func clearSelection()  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_clear_selection(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_clear_selection(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 }
@@ -4573,7 +4573,7 @@ open func clearSelection()  {try! rustCall() {
      */
 open func compose(preedit: String, cursor: UInt32)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_compose(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_compose(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(preedit),
         FfiConverterUInt32.lower(cursor),uniffiCallStatus
@@ -4586,7 +4586,7 @@ open func compose(preedit: String, cursor: UInt32)  {try! rustCall() {
      */
 open func deleteBackward(chars: UInt32)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_delete_backward(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_delete_backward(
             self.uniffiCloneHandle(),
         FfiConverterUInt32.lower(chars),uniffiCallStatus
     )
@@ -4598,7 +4598,7 @@ open func deleteBackward(chars: UInt32)  {try! rustCall() {
      */
 open func detach()  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_detach(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_detach(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 }
@@ -4609,7 +4609,7 @@ open func detach()  {try! rustCall() {
      */
 open func detachSurface()  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_detach_surface(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_detach_surface(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 }
@@ -4620,7 +4620,7 @@ open func detachSurface()  {try! rustCall() {
      */
 open func doubleTap(at: Point)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_double_tap(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_double_tap(
             self.uniffiCloneHandle(),
         FfiConverterTypePoint_lower(at),uniffiCallStatus
     )
@@ -4632,7 +4632,7 @@ open func doubleTap(at: Point)  {try! rustCall() {
      */
 open func focusPane(pane: UInt64)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_focus_pane(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_focus_pane(
             self.uniffiCloneHandle(),
         FfiConverterUInt64.lower(pane),uniffiCallStatus
     )
@@ -4645,7 +4645,7 @@ open func focusPane(pane: UInt64)  {try! rustCall() {
 open func key(event: KeyEvent) -> Bool  {
     return try!  FfiConverterBool.lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_key(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_key(
             self.uniffiCloneHandle(),
         FfiConverterTypeKeyEvent_lower(event),uniffiCallStatus
     )
@@ -4658,7 +4658,7 @@ open func key(event: KeyEvent) -> Bool  {
 open func layout() -> LayoutSummary  {
     return try!  FfiConverterTypeLayoutSummary_lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_layout(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_layout(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
@@ -4670,7 +4670,7 @@ open func layout() -> LayoutSummary  {
 open func linkAt(at: Point) -> LinkInfo?  {
     return try!  FfiConverterOptionTypeLinkInfo.lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_link_at(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_link_at(
             self.uniffiCloneHandle(),
         FfiConverterTypePoint_lower(at),uniffiCallStatus
     )
@@ -4682,7 +4682,7 @@ open func linkAt(at: Point) -> LinkInfo?  {
      */
 open func longPress(at: Point)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_long_press(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_long_press(
             self.uniffiCloneHandle(),
         FfiConverterTypePoint_lower(at),uniffiCallStatus
     )
@@ -4694,7 +4694,7 @@ open func longPress(at: Point)  {try! rustCall() {
      */
 open func moveHandle(handle: SelectionHandle, to: Point)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_move_handle(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_move_handle(
             self.uniffiCloneHandle(),
         FfiConverterTypeSelectionHandle_lower(handle),
         FfiConverterTypePoint_lower(to),uniffiCallStatus
@@ -4707,7 +4707,7 @@ open func moveHandle(handle: SelectionHandle, to: Point)  {try! rustCall() {
      */
 open func nextPane(forward: Bool)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_next_pane(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_next_pane(
             self.uniffiCloneHandle(),
         FfiConverterBool.lower(forward),uniffiCallStatus
     )
@@ -4722,7 +4722,7 @@ open func nextPane(forward: Bool)  {try! rustCall() {
 open func openAgents(events: AgentsEvents)throws  -> AgentsChannel  {
     return try  FfiConverterTypeAgentsChannel_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_open_agents(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_open_agents(
             self.uniffiCloneHandle(),
         FfiConverterTypeAgentsEvents_lower(events),uniffiCallStatus
     )
@@ -4735,7 +4735,7 @@ open func openAgents(events: AgentsEvents)throws  -> AgentsChannel  {
 open func paste(text: String) -> PasteOutcome  {
     return try!  FfiConverterTypePasteOutcome_lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_paste(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_paste(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(text),uniffiCallStatus
     )
@@ -4747,7 +4747,7 @@ open func paste(text: String) -> PasteOutcome  {
      */
 open func pasteConfirmed(text: String)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_paste_confirmed(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_paste_confirmed(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(text),uniffiCallStatus
     )
@@ -4759,7 +4759,7 @@ open func pasteConfirmed(text: String)  {try! rustCall() {
      */
 open func scroll(pixels: Float)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_scroll(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_scroll(
             self.uniffiCloneHandle(),
         FfiConverterFloat.lower(pixels),uniffiCallStatus
     )
@@ -4772,7 +4772,7 @@ open func scroll(pixels: Float)  {try! rustCall() {
 open func search(query: String, backwards: Bool) -> SearchState  {
     return try!  FfiConverterTypeSearchState_lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_search(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_search(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(query),
         FfiConverterBool.lower(backwards),uniffiCallStatus
@@ -4785,7 +4785,7 @@ open func search(query: String, backwards: Bool) -> SearchState  {
      */
 open func searchEnd()  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_search_end(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_search_end(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 }
@@ -4796,7 +4796,7 @@ open func searchEnd()  {try! rustCall() {
      */
 open func selectAll()  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_select_all(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_select_all(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 }
@@ -4807,7 +4807,7 @@ open func selectAll()  {try! rustCall() {
      */
 open func selectTab(index: UInt32)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_select_tab(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_select_tab(
             self.uniffiCloneHandle(),
         FfiConverterUInt32.lower(index),uniffiCallStatus
     )
@@ -4820,7 +4820,7 @@ open func selectTab(index: UInt32)  {try! rustCall() {
 open func selectionText() -> String?  {
     return try!  FfiConverterOptionString.lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_selection_text(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_selection_text(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
@@ -4831,7 +4831,7 @@ open func selectionText() -> String?  {
      */
 open func setFollow(follow: Bool)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_set_follow(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_set_follow(
             self.uniffiCloneHandle(),
         FfiConverterBool.lower(follow),uniffiCallStatus
     )
@@ -4843,7 +4843,7 @@ open func setFollow(follow: Bool)  {try! rustCall() {
      */
 open func setFontSize(points: Float)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_set_font_size(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_set_font_size(
             self.uniffiCloneHandle(),
         FfiConverterFloat.lower(points),uniffiCallStatus
     )
@@ -4856,7 +4856,7 @@ open func setFontSize(points: Float)  {try! rustCall() {
 open func state() -> ConnState  {
     return try!  FfiConverterTypeConnState_lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_state(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_state(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
@@ -4868,7 +4868,7 @@ open func state() -> ConnState  {
 open func tap(at: Point) -> TapOutcome  {
     return try!  FfiConverterTypeTapOutcome_lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_tap(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_tap(
             self.uniffiCloneHandle(),
         FfiConverterTypePoint_lower(at),uniffiCallStatus
     )
@@ -4880,7 +4880,7 @@ open func tap(at: Point) -> TapOutcome  {
      */
 open func text(text: String)  {try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_text(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_text(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(text),uniffiCallStatus
     )
@@ -4893,7 +4893,7 @@ open func text(text: String)  {try! rustCall() {
 open func visibleText() -> String  {
     return try!  FfiConverterString.lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_method_terminalsession_visible_text(
+    uniffi_crabitty_mobile_core_fn_method_terminalsession_visible_text(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
@@ -11274,7 +11274,7 @@ fileprivate func uniffiRustCallAsync<F, T>(
 ) async throws -> T {
     // Make sure to call the ensure init function since future creation doesn't have a
     // RustCallStatus param, so doesn't use makeRustCall()
-    uniffiEnsureHermittyMobileCoreInitialized()
+    uniffiEnsureCrabittyMobileCoreInitialized()
     let rustFuture = rustFutureFunc()
     defer {
         freeFunc(rustFuture)
@@ -11313,7 +11313,7 @@ fileprivate func uniffiFutureContinuationCallback(handle: UInt64, pollResult: In
 public func brand() -> BrandInfo  {
     return try!  FfiConverterTypeBrandInfo_lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_func_brand(uniffiCallStatus
+    uniffi_crabitty_mobile_core_fn_func_brand(uniffiCallStatus
     )
 })
 }
@@ -11323,19 +11323,19 @@ public func brand() -> BrandInfo  {
 public func fingerprintOf(keyId: String)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_func_fingerprint_of(
+    uniffi_crabitty_mobile_core_fn_func_fingerprint_of(
         FfiConverterString.lower(keyId),uniffiCallStatus
     )
 })
 }
 /**
  * Opens a push payload in the app process (8.3); see
- * `hermitty_mobile_push::open_push`.
+ * `crabitty_mobile_push::open_push`.
  */
 public func openPush(stateDir: String, store: PlatformKeyStore, payload: Data, nowMs: UInt64) -> PushOpen  {
     return try!  FfiConverterTypePushOpen_lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_func_open_push(
+    uniffi_crabitty_mobile_core_fn_func_open_push(
         FfiConverterString.lower(stateDir),
         FfiConverterTypePlatformKeyStore_lower(store),
         FfiConverterData.lower(payload),
@@ -11349,7 +11349,7 @@ public func openPush(stateDir: String, store: PlatformKeyStore, payload: Data, n
 public func openWebpush(stateDir: String, store: PlatformKeyStore, body: Data, nowMs: UInt64) -> PushOpen  {
     return try!  FfiConverterTypePushOpen_lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_func_open_webpush(
+    uniffi_crabitty_mobile_core_fn_func_open_webpush(
         FfiConverterString.lower(stateDir),
         FfiConverterTypePlatformKeyStore_lower(store),
         FfiConverterData.lower(body),
@@ -11363,7 +11363,7 @@ public func openWebpush(stateDir: String, store: PlatformKeyStore, body: Data, n
 public func parsePairInput(text: String) -> PairPreview  {
     return try!  FfiConverterTypePairPreview_lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_core_fn_func_parse_pair_input(
+    uniffi_crabitty_mobile_core_fn_func_parse_pair_input(
         FfiConverterString.lower(text),uniffiCallStatus
     )
 })
@@ -11380,368 +11380,368 @@ private let initializationResult: InitializationResult = {
     // Get the bindings contract version from our ComponentInterface
     let bindings_contract_version = 30
     // Get the scaffolding contract version by calling the into the dylib
-    let scaffolding_contract_version = ffi_hermitty_mobile_core_uniffi_contract_version()
+    let scaffolding_contract_version = ffi_crabitty_mobile_core_uniffi_contract_version()
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_func_brand() != 31841) {
+    if (uniffi_crabitty_mobile_core_checksum_func_brand() != 39192) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_func_fingerprint_of() != 55631) {
+    if (uniffi_crabitty_mobile_core_checksum_func_fingerprint_of() != 5958) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_func_open_push() != 7856) {
+    if (uniffi_crabitty_mobile_core_checksum_func_open_push() != 56607) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_func_open_webpush() != 46005) {
+    if (uniffi_crabitty_mobile_core_checksum_func_open_webpush() != 22348) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_func_parse_pair_input() != 28297) {
+    if (uniffi_crabitty_mobile_core_checksum_func_parse_pair_input() != 24141) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_agents() != 9274) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_agents() != 43822) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_attach() != 49745) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_attach() != 51840) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_device_fingerprint() != 43067) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_device_fingerprint() != 15348) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_device_hardware() != 9807) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_device_hardware() != 1621) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_diagnostics() != 59513) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_diagnostics() != 20784) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_forget_everything() != 24101) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_forget_everything() != 52817) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_forget_host() != 19156) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_forget_host() != 2214) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_host() != 3387) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_host() != 20249) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_hosts() != 3011) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_hosts() != 29314) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_last_view() != 5321) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_last_view() != 59090) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_missed_alerts() != 23109) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_missed_alerts() != 49407) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_on_background() != 480) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_on_background() != 44580) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_on_foreground() != 65444) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_on_foreground() != 7722) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_on_memory_warning() != 28694) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_on_memory_warning() != 47390) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_on_network_changed() != 62199) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_on_network_changed() != 41126) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_pair() != 10528) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_pair() != 62043) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_pair_check() != 39056) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_pair_check() != 45604) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_pair_confirmed() != 7096) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_pair_confirmed() != 47409) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_push_register() != 6454) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_push_register() != 13439) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_push_unregister() != 45417) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_push_unregister() != 15748) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_push_vapid_key() != 29389) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_push_vapid_key() != 8575) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_relay_push_info() != 33308) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_relay_push_info() != 37458) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_renew_tickets() != 33957) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_renew_tickets() != 27846) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_sessions() != 28055) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_sessions() != 44344) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_set_host_label() != 58918) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_set_host_label() != 32891) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_set_host_push() != 10700) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_set_host_push() != 32316) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_set_relay_url() != 37214) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_set_relay_url() != 63834) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_set_route_pref() != 7462) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_set_route_pref() != 46601) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_set_sync_url() != 26482) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_set_sync_url() != 18826) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_settings() != 59035) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_settings() != 35592) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_shutdown() != 21992) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_shutdown() != 42737) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_sync_info() != 27603) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_sync_info() != 53454) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_sync_join() != 26314) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_sync_join() != 46627) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_sync_leave() != 7535) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_sync_leave() != 50144) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_sync_now() != 1079) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_sync_now() != 61464) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_themes() != 26100) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_themes() != 9067) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_update_settings() != 57253) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_update_settings() != 20374) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_mobilecore_webpush_keys() != 27583) {
+    if (uniffi_crabitty_mobile_core_checksum_method_mobilecore_webpush_keys() != 2918) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_agentschannel_can_decide() != 7614) {
+    if (uniffi_crabitty_mobile_core_checksum_method_agentschannel_can_decide() != 16907) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_agentschannel_close_channel() != 59849) {
+    if (uniffi_crabitty_mobile_core_checksum_method_agentschannel_close_channel() != 21984) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_agentschannel_decide() != 43658) {
+    if (uniffi_crabitty_mobile_core_checksum_method_agentschannel_decide() != 3351) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_agentschannel_load_more() != 41333) {
+    if (uniffi_crabitty_mobile_core_checksum_method_agentschannel_load_more() != 13320) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_agentschannel_pending() != 14038) {
+    if (uniffi_crabitty_mobile_core_checksum_method_agentschannel_pending() != 23413) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_agentschannel_prompt() != 63782) {
+    if (uniffi_crabitty_mobile_core_checksum_method_agentschannel_prompt() != 60472) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_agentschannel_sessions() != 6075) {
+    if (uniffi_crabitty_mobile_core_checksum_method_agentschannel_sessions() != 61689) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_agentschannel_subscribe() != 5808) {
+    if (uniffi_crabitty_mobile_core_checksum_method_agentschannel_subscribe() != 4276) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_agentschannel_transcript() != 50999) {
+    if (uniffi_crabitty_mobile_core_checksum_method_agentschannel_transcript() != 50285) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_agentschannel_unsubscribe() != 49305) {
+    if (uniffi_crabitty_mobile_core_checksum_method_agentschannel_unsubscribe() != 51727) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_rendersurface_backend() != 41358) {
+    if (uniffi_crabitty_mobile_core_checksum_method_rendersurface_backend() != 50231) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_rendersurface_release() != 8419) {
+    if (uniffi_crabitty_mobile_core_checksum_method_rendersurface_release() != 11086) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_rendersurface_resize() != 26090) {
+    if (uniffi_crabitty_mobile_core_checksum_method_rendersurface_resize() != 562) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_rendersurface_set_visible() != 33045) {
+    if (uniffi_crabitty_mobile_core_checksum_method_rendersurface_set_visible() != 55411) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_rendersurface_vsync() != 1848) {
+    if (uniffi_crabitty_mobile_core_checksum_method_rendersurface_vsync() != 39681) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_allow_clipboard() != 59989) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_allow_clipboard() != 30868) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_answer_prompt() != 56700) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_answer_prompt() != 29314) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_attach_surface() != 61514) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_attach_surface() != 15688) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_clear_selection() != 26773) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_clear_selection() != 3207) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_compose() != 11213) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_compose() != 24350) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_delete_backward() != 20475) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_delete_backward() != 55893) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_detach() != 55308) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_detach() != 11832) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_detach_surface() != 52157) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_detach_surface() != 62495) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_double_tap() != 30030) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_double_tap() != 50040) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_focus_pane() != 32806) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_focus_pane() != 20591) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_key() != 26630) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_key() != 26468) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_layout() != 63345) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_layout() != 39304) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_link_at() != 63192) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_link_at() != 646) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_long_press() != 11468) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_long_press() != 47646) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_move_handle() != 42122) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_move_handle() != 54052) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_next_pane() != 23080) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_next_pane() != 59493) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_open_agents() != 57896) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_open_agents() != 38782) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_paste() != 65146) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_paste() != 5066) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_paste_confirmed() != 43328) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_paste_confirmed() != 22251) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_scroll() != 9174) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_scroll() != 20116) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_search() != 56400) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_search() != 59227) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_search_end() != 48707) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_search_end() != 27602) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_select_all() != 11683) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_select_all() != 32849) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_select_tab() != 36257) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_select_tab() != 53650) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_selection_text() != 8467) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_selection_text() != 51744) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_set_follow() != 5858) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_set_follow() != 7085) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_set_font_size() != 2145) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_set_font_size() != 10952) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_state() != 983) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_state() != 29909) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_tap() != 7865) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_tap() != 17305) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_text() != 5504) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_text() != 14579) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalsession_visible_text() != 64013) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalsession_visible_text() != 2813) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_agentsevents_on_sessions() != 3665) {
+    if (uniffi_crabitty_mobile_core_checksum_method_agentsevents_on_sessions() != 22937) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_agentsevents_on_transcript() != 9116) {
+    if (uniffi_crabitty_mobile_core_checksum_method_agentsevents_on_transcript() != 9662) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_agentsevents_on_permission() != 55793) {
+    if (uniffi_crabitty_mobile_core_checksum_method_agentsevents_on_permission() != 54138) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_agentsevents_on_permission_closed() != 25227) {
+    if (uniffi_crabitty_mobile_core_checksum_method_agentsevents_on_permission_closed() != 29720) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_agentsevents_on_result() != 16803) {
+    if (uniffi_crabitty_mobile_core_checksum_method_agentsevents_on_result() != 28107) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_agentsevents_on_closed() != 27626) {
+    if (uniffi_crabitty_mobile_core_checksum_method_agentsevents_on_closed() != 38281) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_coreevents_on_hosts_changed() != 10346) {
+    if (uniffi_crabitty_mobile_core_checksum_method_coreevents_on_hosts_changed() != 42060) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_coreevents_on_host_alert() != 35831) {
+    if (uniffi_crabitty_mobile_core_checksum_method_coreevents_on_host_alert() != 47724) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_coreevents_on_sync() != 15261) {
+    if (uniffi_crabitty_mobile_core_checksum_method_coreevents_on_sync() != 44292) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_coreevents_on_log() != 61043) {
+    if (uniffi_crabitty_mobile_core_checksum_method_coreevents_on_log() != 17990) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_platformkeystore_get() != 23766) {
+    if (uniffi_crabitty_mobile_core_checksum_method_platformkeystore_get() != 38643) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_platformkeystore_set() != 31287) {
+    if (uniffi_crabitty_mobile_core_checksum_method_platformkeystore_set() != 51038) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_platformkeystore_delete() != 58852) {
+    if (uniffi_crabitty_mobile_core_checksum_method_platformkeystore_delete() != 35935) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_platformkeystore_purge() != 15762) {
+    if (uniffi_crabitty_mobile_core_checksum_method_platformkeystore_purge() != 4809) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_platformsigner_ensure_key() != 26706) {
+    if (uniffi_crabitty_mobile_core_checksum_method_platformsigner_ensure_key() != 39814) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_platformsigner_sign() != 36816) {
+    if (uniffi_crabitty_mobile_core_checksum_method_platformsigner_sign() != 26257) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_platformsigner_delete_key() != 65049) {
+    if (uniffi_crabitty_mobile_core_checksum_method_platformsigner_delete_key() != 21277) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_platformsigner_hardware_level() != 50760) {
+    if (uniffi_crabitty_mobile_core_checksum_method_platformsigner_hardware_level() != 20517) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_platformtrust_verify_chain() != 65160) {
+    if (uniffi_crabitty_mobile_core_checksum_method_platformtrust_verify_chain() != 21714) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalevents_on_state() != 13902) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalevents_on_state() != 48298) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalevents_on_layout() != 64370) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalevents_on_layout() != 44937) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalevents_on_title() != 44751) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalevents_on_title() != 48517) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalevents_on_bell() != 61540) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalevents_on_bell() != 17484) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalevents_on_cursor() != 36734) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalevents_on_cursor() != 41845) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalevents_on_selection() != 34576) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalevents_on_selection() != 11554) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalevents_on_clipboard() != 11200) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalevents_on_clipboard() != 19843) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalevents_on_prompt() != 53999) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalevents_on_prompt() != 48539) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_method_terminalevents_on_ended() != 33639) {
+    if (uniffi_crabitty_mobile_core_checksum_method_terminalevents_on_ended() != 13720) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_constructor_mobilecore_new() != 24655) {
+    if (uniffi_crabitty_mobile_core_checksum_constructor_mobilecore_new() != 7702) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_constructor_rendersurface_android() != 43746) {
+    if (uniffi_crabitty_mobile_core_checksum_constructor_rendersurface_android() != 15500) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_core_checksum_constructor_rendersurface_ios() != 62405) {
+    if (uniffi_crabitty_mobile_core_checksum_constructor_rendersurface_ios() != 4391) {
         return InitializationResult.apiChecksumMismatch
     }
 
@@ -11751,13 +11751,13 @@ private let initializationResult: InitializationResult = {
     uniffiCallbackInitPlatformSigner()
     uniffiCallbackInitPlatformTrust()
     uniffiCallbackInitTerminalEvents()
-    uniffiEnsureHermittyMobilePushInitialized()
+    uniffiEnsureCrabittyMobilePushInitialized()
     return InitializationResult.ok
 }()
 
 // Make the ensure init function public so that other modules which have external type references to
 // our types can call it.
-public func uniffiEnsureHermittyMobileCoreInitialized() {
+public func uniffiEnsureCrabittyMobileCoreInitialized() {
     switch initializationResult {
     case .ok:
         break

@@ -4,7 +4,7 @@
   Do not edit: run `just mobile-brand` there. Initial copy written by MSKEL.
 -->
 <resources>
-    <string name="app_name" translatable="false">Hermitty</string>
+    <string name="app_name" translatable="false">Crabitty</string>
     <string name="credit_line" translatable="false">Brought to you by Aaron Sullivan (ZerkerEOD)</string>
     <string name="credit_intro" translatable="false">Brought to you by</string>
     <string name="credit_name" translatable="false">Aaron Sullivan</string>

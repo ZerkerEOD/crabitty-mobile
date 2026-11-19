@@ -2,7 +2,7 @@ import Foundation
 import UserNotifications
 
 /// Notification Service Extension (mobile.md 8.3). Opens the relay's sealed payload with
-/// `openPush` of MobilePush (`hermitty-mobile-push` only: the extension links neither the
+/// `openPush` of MobilePush (`crabitty-mobile-push` only: the extension links neither the
 /// core, wgpu nor rustls, 4.3 and 19.7) and rewrites the notification.
 ///
 /// - Keys: `K_notify` from the shared keychain access group (`KeychainPushKeyStore`).

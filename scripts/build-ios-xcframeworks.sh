@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Builds the static libraries for iOS devices and the Apple-silicon simulator and wraps them
-# into ios/Frameworks/MobileCore.xcframework (hermitty-mobile-core, containing
-# hermitty-mobile-push; linked by the app) and ios/Frameworks/MobilePush.xcframework
-# (hermitty-mobile-push only; linked by the Notification Service Extension), mobile.md 19.1.
+# into ios/Frameworks/MobileCore.xcframework (crabitty-mobile-core, containing
+# crabitty-mobile-push; linked by the app) and ios/Frameworks/MobilePush.xcframework
+# (crabitty-mobile-push only; linked by the Notification Service Extension), mobile.md 19.1.
 #
 # Needs a Mac with Xcode (owner item O2) and the Rust targets aarch64-apple-ios and
 # aarch64-apple-ios-sim (O5). Written, never run: there is no Mac on the development machine.

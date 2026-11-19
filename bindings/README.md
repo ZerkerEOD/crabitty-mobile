@@ -1,6 +1,6 @@
 # Generated UniFFI bindings
 
-Generated from the Rust repository (`hermitty`, beside this one) and committed here
+Generated from the Rust repository (`crabitty`, beside this one) and committed here
 (mobile.md 19.2). Never edit them by hand: the integration owner regenerates them when the
 exported interface (`crates/mobile-core/src/api/`, spec section 11) changes.
 
@@ -8,13 +8,13 @@ exported interface (`crates/mobile-core/src/api/`, spec section 11) changes.
 
 `just mobile-bindgen` in the Rust repository (`scripts/mobile/bindgen.sh`, written by W0):
 
-1. builds the host `cdylib` of `hermitty-mobile-core` and `hermitty-mobile-push`, unstripped
+1. builds the host `cdylib` of `crabitty-mobile-core` and `crabitty-mobile-push`, unstripped
    (library-mode generation reads the UniFFI metadata from the library; stripped Android
    libraries carry none);
 2. writes `uniffi.toml` from the brand constants: Kotlin packages `<ANDROID_PACKAGE>.core`
    and `<ANDROID_PACKAGE>.push`, Swift modules `MobileCore` and `MobilePush`, the library
    name;
-3. runs `uniffi-bindgen` (a binary of `hermitty-mobile-core`, feature `bindgen`) in library
+3. runs `uniffi-bindgen` (a binary of `crabitty-mobile-core`, feature `bindgen`) in library
    mode for both crates into this directory.
 
 ## Layout the consumers expect

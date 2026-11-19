@@ -3,11 +3,11 @@
 // The only Swift file that spells the product name; everything else reads it from here.
 
 enum Brand {
-    static let productName = "Hermitty"
-    static let appID = "io.zerkersec.Hermitty"
-    static let appGroup = "group.io.zerkersec.Hermitty"
-    static let pushExtensionID = "io.zerkersec.Hermitty.push"
-    static let pairURIScheme = "hermitty-pair"
+    static let productName = "Crabitty"
+    static let appID = "io.zerkersec.Crabitty"
+    static let appGroup = "group.io.zerkersec.Crabitty"
+    static let pushExtensionID = "io.zerkersec.Crabitty.push"
+    static let pairURIScheme = "crabitty-pair"
     static let creditLine = "Brought to you by Aaron Sullivan (ZerkerEOD)"
     static let creditIntro = "Brought to you by"
     static let creditName = "Aaron Sullivan"

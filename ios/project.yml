@@ -3,8 +3,8 @@
 # built or run (no Mac on the development machine).
 #
 # Rust: the phone library is built per target as a static library and wrapped into
-# Frameworks/MobileCore.xcframework (hermitty-mobile-core, which also contains
-# hermitty-mobile-push) and Frameworks/MobilePush.xcframework (hermitty-mobile-push only) by
+# Frameworks/MobileCore.xcframework (crabitty-mobile-core, which also contains
+# crabitty-mobile-push) and Frameworks/MobilePush.xcframework (crabitty-mobile-push only) by
 # scripts/build-ios-xcframeworks.sh. The app links only MobileCore: two Rust static libraries
 # in one binary each carry their own copy of the Rust standard library and of mobile-push,
 # which duplicates symbols at link time. The extension links only MobilePush (mobile.md 4.1).

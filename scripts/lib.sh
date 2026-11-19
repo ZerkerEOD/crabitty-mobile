@@ -4,8 +4,8 @@
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 : "${RUST_REPO:=${ROOT%-mobile}}"
 # Rust crates the phone links (mobile.md 4.1), and their library file stems.
-CORE_CRATE=hermitty-mobile-core
-PUSH_CRATE=hermitty-mobile-push
+CORE_CRATE=crabitty-mobile-core
+PUSH_CRATE=crabitty-mobile-push
 lib_stem() { printf '%s' "${1//-/_}"; }
 need_rust_repo() {
     [ -f "$RUST_REPO/Cargo.toml" ] || { echo "Rust repository not found at $RUST_REPO (set RUST_REPO)" >&2; exit 1; }

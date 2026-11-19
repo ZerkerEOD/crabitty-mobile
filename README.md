@@ -1,6 +1,6 @@
-# Hermitty mobile
+# Crabitty mobile
 
-The Android and iOS apps of Hermitty, the terminal with a headless session daemon: attach to
+The Android and iOS apps of Crabitty, the terminal with a headless session daemon: attach to
 your sessions from a phone over a VPN or the LAN (direct TLS) or through the hosted channel,
 pair by QR code or short code, receive end-to-end sealed push notifications, and answer agent
 permission requests from an admin pairing.
@@ -9,10 +9,8 @@ Pre-alpha: nothing here is usable yet. **Nothing is published**: no store listin
 build, no public repository yet (store work, signing and accounts are owner items O1, O3, O11
 and O13 of the specification).
 
-- Specification: `docs/specs/mobile.md` in the Rust repository (`hermitty`), with
-  ADR 0134 (Phase 7 architecture) and ADR 0116 (mobile stack).
 - The apps are thin native shells, Jetpack Compose on Android and SwiftUI on iOS, over one
-  shared Rust library (`hermitty-mobile-core`, and `hermitty-mobile-push` for the iOS
+  shared Rust library (`crabitty-mobile-core`, and `crabitty-mobile-push` for the iOS
   Notification Service Extension) reached through UniFFI 0.32.2. Protocols, cryptography, the
   terminal engine and the GPU renderer are Rust; the shells draw screens and own platform
   objects (views, keystore, camera, notifications).

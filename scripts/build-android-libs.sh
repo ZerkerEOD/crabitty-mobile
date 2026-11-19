@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the phone library (hermitty-mobile-core, which contains hermitty-mobile-push) from
+# Builds the phone library (crabitty-mobile-core, which contains crabitty-mobile-push) from
 # the Rust repository beside this one for each Android ABI and copies it into
 # android/core/src/main/jniLibs/<abi>/ (mobile.md 19.1, 19.4; the Rust repository's
 # `just mobile-lib` does the same).

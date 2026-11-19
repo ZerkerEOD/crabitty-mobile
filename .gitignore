@@ -33,3 +33,7 @@ key.properties
 *.p8
 *.p12
 *.mobileprovision
+# Internal working documents: local links only, never tracked.
+/android/FIRST-RUN-CHECKLIST.md
+/ios/FIRST-BUILD-CHECKLIST.md
+/AGENTS.md

@@ -1,9 +1,8 @@
 # iOS app: first build on a Mac
 
 Nothing under `ios/` has been generated, compiled, signed or run yet: the development machine
-has no Mac (owner item O2). This page is the exact path for the first session on a Mac;
-`FIRST-BUILD-CHECKLIST.md` beside it lists what could only be checked by reading, most
-doubtful first. Go through both in one sitting.
+has no Mac (owner item O2). This page is the exact path for the first session on a Mac.
+Everything here was checked only by reading, so expect compiler errors on the first build.
 
 ## What is here
 
@@ -43,7 +42,7 @@ All commands run from the root of this repository.
    just ios-xcframeworks          # = scripts/build-ios-xcframeworks.sh
    ```
 
-   It builds `hermitty-mobile-core` and `hermitty-mobile-push` (the crate names are the Rust
+   It builds `crabitty-mobile-core` and `crabitty-mobile-push` (the crate names are the Rust
    repository's) as static libraries for `aarch64-apple-ios` and `aarch64-apple-ios-sim`,
    offline, and writes `ios/Frameworks/MobileCore.xcframework` and
    `ios/Frameworks/MobilePush.xcframework`. Check that each contains two library slices and a
@@ -66,8 +65,8 @@ All commands run from the root of this repository.
      -destination 'platform=iOS Simulator,name=iPhone 16' build
    ```
 
-   Pick any installed iPhone simulator (`xcrun simctl list devices available`). Work through
-   `FIRST-BUILD-CHECKLIST.md` from the top while fixing the errors this shows.
+   Pick any installed iPhone simulator (`xcrun simctl list devices available`), then fix the
+   errors this shows one by one.
 
 4. **Tests on the simulator**:
 

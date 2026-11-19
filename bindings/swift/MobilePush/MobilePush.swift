@@ -25,13 +25,13 @@ fileprivate extension RustBuffer {
     }
 
     static func from(_ ptr: UnsafeBufferPointer<UInt8>) -> RustBuffer {
-        try! rustCall { ffi_hermitty_mobile_push_rustbuffer_from_bytes(ForeignBytes(bufferPointer: ptr), $0) }
+        try! rustCall { ffi_crabitty_mobile_push_rustbuffer_from_bytes(ForeignBytes(bufferPointer: ptr), $0) }
     }
 
     // Frees the buffer in place.
     // The buffer must not be used after this is called.
     func deallocate() {
-        try! rustCall { ffi_hermitty_mobile_push_rustbuffer_free(self, $0) }
+        try! rustCall { ffi_crabitty_mobile_push_rustbuffer_free(self, $0) }
     }
 }
 
@@ -327,7 +327,7 @@ private func makeRustCall<T, E: Swift.Error>(
     _ callback: (UnsafeMutablePointer<RustCallStatus>) -> T,
     errorHandler: ((RustBuffer) throws -> E)?
 ) throws -> T {
-    uniffiEnsureHermittyMobilePushInitialized()
+    uniffiEnsureCrabittyMobilePushInitialized()
     var callStatus = RustCallStatus.init()
     let returnedVal = callback(&callStatus)
     try uniffiCheckCallStatus(callStatus: callStatus, errorHandler: errorHandler)
@@ -608,7 +608,7 @@ open class PushKeyStoreImpl: PushKeyStore, @unchecked Sendable {
     @_documentation(visibility: private)
 #endif
     public func uniffiCloneHandle() -> UInt64 {
-        return try! rustCall { uniffi_hermitty_mobile_push_fn_clone_pushkeystore(self.handle, $0) }
+        return try! rustCall { uniffi_crabitty_mobile_push_fn_clone_pushkeystore(self.handle, $0) }
     }
     // No primary constructor declared for this class.
 
@@ -618,7 +618,7 @@ open class PushKeyStoreImpl: PushKeyStore, @unchecked Sendable {
             return
         }
 
-        try! rustCall { uniffi_hermitty_mobile_push_fn_free_pushkeystore(handle, $0) }
+        try! rustCall { uniffi_crabitty_mobile_push_fn_free_pushkeystore(handle, $0) }
     }
 
     
@@ -630,7 +630,7 @@ open class PushKeyStoreImpl: PushKeyStore, @unchecked Sendable {
 open func get(service: String, name: String) -> String?  {
     return try!  FfiConverterOptionString.lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_push_fn_method_pushkeystore_get(
+    uniffi_crabitty_mobile_push_fn_method_pushkeystore_get(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(service),
         FfiConverterString.lower(name),uniffiCallStatus
@@ -708,7 +708,7 @@ fileprivate struct UniffiCallbackInterfacePushKeyStore {
 }
 
 private func uniffiCallbackInitPushKeyStore() {
-    uniffi_hermitty_mobile_push_fn_init_callback_vtable_pushkeystore(UniffiCallbackInterfacePushKeyStore.vtablePtr)
+    uniffi_crabitty_mobile_push_fn_init_callback_vtable_pushkeystore(UniffiCallbackInterfacePushKeyStore.vtablePtr)
 }
 
 #if swift(>=5.8)
@@ -1062,7 +1062,7 @@ fileprivate struct FfiConverterOptionData: FfiConverterRustBuffer {
 public func decodeField(h: String) -> Data?  {
     return try!  FfiConverterOptionData.lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_push_fn_func_decode_field(
+    uniffi_crabitty_mobile_push_fn_func_decode_field(
         FfiConverterString.lower(h),uniffiCallStatus
     )
 })
@@ -1075,7 +1075,7 @@ public func decodeField(h: String) -> Data?  {
 public func openPush(stateDir: String, store: PushKeyStore, payload: Data, nowMs: UInt64) -> PushOpen  {
     return try!  FfiConverterTypePushOpen_lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_push_fn_func_open_push(
+    uniffi_crabitty_mobile_push_fn_func_open_push(
         FfiConverterString.lower(stateDir),
         FfiConverterTypePushKeyStore_lower(store),
         FfiConverterData.lower(payload),
@@ -1091,7 +1091,7 @@ public func openPush(stateDir: String, store: PushKeyStore, payload: Data, nowMs
 public func openWebpush(stateDir: String, store: PushKeyStore, body: Data, nowMs: UInt64) -> PushOpen  {
     return try!  FfiConverterTypePushOpen_lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_hermitty_mobile_push_fn_func_open_webpush(
+    uniffi_crabitty_mobile_push_fn_func_open_webpush(
         FfiConverterString.lower(stateDir),
         FfiConverterTypePushKeyStore_lower(store),
         FfiConverterData.lower(body),
@@ -1111,20 +1111,20 @@ private let initializationResult: InitializationResult = {
     // Get the bindings contract version from our ComponentInterface
     let bindings_contract_version = 30
     // Get the scaffolding contract version by calling the into the dylib
-    let scaffolding_contract_version = ffi_hermitty_mobile_push_uniffi_contract_version()
+    let scaffolding_contract_version = ffi_crabitty_mobile_push_uniffi_contract_version()
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
     }
-    if (uniffi_hermitty_mobile_push_checksum_func_decode_field() != 17904) {
+    if (uniffi_crabitty_mobile_push_checksum_func_decode_field() != 19659) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_push_checksum_func_open_push() != 4184) {
+    if (uniffi_crabitty_mobile_push_checksum_func_open_push() != 12134) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_push_checksum_func_open_webpush() != 13410) {
+    if (uniffi_crabitty_mobile_push_checksum_func_open_webpush() != 65479) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_hermitty_mobile_push_checksum_method_pushkeystore_get() != 11299) {
+    if (uniffi_crabitty_mobile_push_checksum_method_pushkeystore_get() != 38091) {
         return InitializationResult.apiChecksumMismatch
     }
 
@@ -1134,7 +1134,7 @@ private let initializationResult: InitializationResult = {
 
 // Make the ensure init function public so that other modules which have external type references to
 // our types can call it.
-public func uniffiEnsureHermittyMobilePushInitialized() {
+public func uniffiEnsureCrabittyMobilePushInitialized() {
     switch initializationResult {
     case .ok:
         break
