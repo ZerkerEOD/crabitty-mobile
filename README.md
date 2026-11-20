@@ -24,6 +24,7 @@ and O13 of the specification).
 | `ios/` | XcodeGen `project.yml`: targets `App` (SwiftUI) and `NotificationService`, plus `AppTests` and `AppUITests` | `project.yml`: integration; folders: see the `OWNER` files |
 | `assets/fonts` | Noto Sans Mono regular and bold with its licence (OFL-1.1) | MSKEL |
 | `assets/splash` | the splash avatar (owner's artwork, own licence note) | — |
+| `assets/icon` | the app icon as a 1024 pixel drawing; the iOS icon is rendered from it, the Android launcher layers and the status bar icon are vector drawables under `res/` | — |
 | `scripts/` | build glue and guards | integration |
 
 Every package folder holds a one-line `OWNER` file naming the package of spec section 23.2

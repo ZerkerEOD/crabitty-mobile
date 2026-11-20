@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Status bar icon for push notifications (ANDPUSH; same file in src/play and src/foss):
-     a terminal prompt in a rounded frame, white on transparent as status icons must be. -->
+<!-- Status bar icon for push notifications, both flavours: the claw as the prompt's chevron
+     and the cursor (the small form of the app icon), white on transparent as status icons
+     must be. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -8,5 +9,5 @@
     android:viewportHeight="24">
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M4,3h16a2,2 0,0 1,2 2v14a2,2 0,0 1,-2 2H4a2,2 0,0 1,-2 -2V5a2,2 0,0 1,2 -2zM4,7v12h16V7H4zM6.3,9.3L7.7,7.9L11.8,12L7.7,16.1L6.3,14.7L9,12L6.3,9.3zM12,15h6v2h-6v-2z" />
+        android:pathData="M2,4.5C6.5,2.5 12.8,5 15.6,9.8C17,12.6 16.2,15.4 13.8,16.2L3,21L9.6,12.8ZM16,18h6v3h-6z" />
 </vector>
